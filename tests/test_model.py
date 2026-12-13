@@ -1,0 +1,66 @@
+"""Small CPU checks. No external weights or network access."""
+
+import unittest
+from types import SimpleNamespace
+
+import torch
+from torch import nn
+
+from rei_wam import ReiWAM
+from rei_wam.action import ActionDiT
+from rei_wam.video import JoinedAttention, text_heads
+
+
+class PolicyTests(unittest.TestCase):
+    def setUp(self):
+        torch.manual_seed(7)
+        self.mask = torch.tensor([[True, False]])
+        self.kv = torch.randn(1, 12, 2, 2, 2, 64)
+
+    def test_key_layout_and_value_replication(self):
+        k, v = text_heads(self.kv[:, 0], torch.float32)
+        torch.testing.assert_close(k[:, 0, :, ::2], self.kv[:, 0, 0, 0, :, :32])
+        torch.testing.assert_close(k[:, 5, :, 1::2], self.kv[:, 0, 0, 0, :, 32:])
+        torch.testing.assert_close(v[:, 6], self.kv[:, 0, 1, 1])
+
+    @torch.no_grad()
+    def test_video_mask(self):
+        native = SimpleNamespace(
+            qkv=nn.Linear(768, 2304), proj=nn.Identity(), proj_drop=nn.Identity()
+        )
+        attn = JoinedAttention(native)
+        x = torch.randn(1, 600, 768)
+        kv = self.kv[:, 0]
+        rotation = torch.ones(600, 60), torch.zeros(600, 60)
+        out = attn(x, kv, self.mask, rotation)
+        kv[..., 1, :] += 500
+        torch.testing.assert_close(out, attn(x, kv, self.mask, rotation))
+        x[:, 200:] += 10
+        changed = attn(x, kv, self.mask, rotation)
+        torch.testing.assert_close(out[:, :200], changed[:, :200])
+        self.assertFalse(torch.allclose(out[:, 200:], changed[:, 200:]))
+
+    def test_action_visibility_and_gradient(self):
+        dit = ActionDiT()
+        self.assertEqual(sum(p.numel() for p in dit.parameters()), 1_404_007)
+        local, global_block = dit.blocks
+        for i, mask in enumerate(local.cross.visible):
+            self.assertEqual(mask.sum(), 100)
+            self.assertTrue(mask.reshape(4, 100)[i // 2].all())
+        self.assertTrue(global_block.cross.visible.all())
+        z = torch.randn(1, 4, 100, 768, requires_grad=True)
+        x = torch.randn(1, 8, 7)
+        time = torch.tensor([0.3])
+        v = dit(x, time, dit.context(z, (self.kv, self.mask)))
+        self.kv = self.kv.clone()
+        self.kv[..., 1, :] += 100
+        torch.testing.assert_close(v, dit(x, time, dit.context(z, (self.kv, self.mask))))
+        v.square().mean().backward()
+        self.assertTrue((z.grad.abs().sum((2, 3)) > 0).all())
+
+    def test_flow_direction(self):
+        a, noise = torch.randn(2, 8, 7), torch.randn(2, 8, 7)
+        x, target = ReiWAM.apply_noise(a, noise, torch.tensor([0.0, 1.0]))
+        torch.testing.assert_close(x[0], noise[0])
+        torch.testing.assert_close(x[1], a[1])
+        torch.testing.assert_close(noise + target, a)

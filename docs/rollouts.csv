@@ -1,0 +1,41 @@
+task,instruction,initial_state,seed,steps,success,max_bowl_lift_cm,close_hand_bowl_cm
+0,pick up the black bowl next to the cookie box and place it on the plate,0,4371,220,False,2.9346246732675496e-05,11.385564738029757
+0,pick up the black bowl next to the cookie box and place it on the plate,1,4372,220,False,0.780391674489922,7.911484282682969
+0,pick up the black bowl next to the cookie box and place it on the plate,2,4373,220,False,0.1873978312971203,7.1412311864523526
+0,pick up the black bowl next to the cookie box and place it on the plate,3,4374,112,True,9.809595432965834,8.121586256375565
+0,pick up the black bowl next to the cookie box and place it on the plate,4,4375,220,False,0.0376558274564176,5.507709970305733
+1,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,0,4471,220,False,5.3070636774066315e-08,10.42690563837084
+1,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,1,4472,220,False,19.670438267236424,4.011896940365084
+1,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,2,4473,220,False,0.2275032430135493,10.29720228004459
+1,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,3,4474,220,False,1.7985612998927536e-12,9.276537295705575
+1,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,4,4475,220,False,0.0006938115946208967,10.092621735858701
+2,pick up the black bowl on the ramekin and place it on the plate,0,4571,90,True,11.042913856021553,7.705943057139464
+2,pick up the black bowl on the ramekin and place it on the plate,1,4572,220,False,18.16659270916543,7.505640760419478
+2,pick up the black bowl on the ramekin and place it on the plate,2,4573,96,True,14.740778122305343,4.931257843018299
+2,pick up the black bowl on the ramekin and place it on the plate,3,4574,220,False,11.160695384158748,7.435649016186183
+2,pick up the black bowl on the ramekin and place it on the plate,4,4575,220,False,15.282692969011425,2.7959081917893154
+4,pick up the black bowl between the plate and the ramekin and place it on the plate,0,4771,220,False,9.543403206883717,8.070635388354699
+4,pick up the black bowl between the plate and the ramekin and place it on the plate,1,4772,220,False,0.4155382082653869,10.534648356960725
+4,pick up the black bowl between the plate and the ramekin and place it on the plate,2,4773,220,False,0.0,14.566662872748829
+4,pick up the black bowl between the plate and the ramekin and place it on the plate,3,4774,220,False,0.34459823737579276,13.112952284478668
+4,pick up the black bowl between the plate and the ramekin and place it on the plate,4,4775,220,False,1.6757800243209608,15.239825507337763
+5,pick up the black bowl on the cookie box and place it on the plate,0,4871,220,False,9.834167012726825,4.990208896907368
+5,pick up the black bowl on the cookie box and place it on the plate,1,4872,220,False,0.721337129669597,6.2464385791982036
+5,pick up the black bowl on the cookie box and place it on the plate,2,4873,220,False,0.2501746202727695,5.022666362925567
+5,pick up the black bowl on the cookie box and place it on the plate,3,4874,115,True,9.745777337589468,8.62673559549683
+5,pick up the black bowl on the cookie box and place it on the plate,4,4875,220,False,0.509037250557498,6.65765745875261
+6,pick up the black bowl next to the plate and place it on the plate,0,4971,220,False,0.3305096879131386,5.4867949487305845
+6,pick up the black bowl next to the plate and place it on the plate,1,4972,220,False,0.395807213069832,12.555836012611948
+6,pick up the black bowl next to the plate and place it on the plate,2,4973,220,False,12.131438031706631,5.618842946676822
+6,pick up the black bowl next to the plate and place it on the plate,3,4974,220,False,0.9329168196239745,8.811238790373858
+6,pick up the black bowl next to the plate and place it on the plate,4,4975,220,False,0.6088330848749823,8.412464839350662
+7,pick up the black bowl next to the ramekin and place it on the plate,0,5071,117,True,18.80243863005959,7.816161264546075
+7,pick up the black bowl next to the ramekin and place it on the plate,1,5072,220,False,0.9018169350722527,9.554732655936542
+7,pick up the black bowl next to the ramekin and place it on the plate,2,5073,220,False,2.9346246732675496e-05,15.658220278341824
+7,pick up the black bowl next to the ramekin and place it on the plate,3,5074,220,False,20.633774151545193,5.878549343698262
+7,pick up the black bowl next to the ramekin and place it on the plate,4,5075,220,False,0.5203051379279455,5.588178551245697
+9,pick up the black bowl on the wooden cabinet and place it on the plate,0,5271,220,False,16.924609292199257,3.4408654642294456
+9,pick up the black bowl on the wooden cabinet and place it on the plate,1,5272,220,False,0.45203216620368636,6.932883362967685
+9,pick up the black bowl on the wooden cabinet and place it on the plate,2,5273,220,False,2.3569223315222487,9.669189877961001
+9,pick up the black bowl on the wooden cabinet and place it on the plate,3,5274,220,False,0.26279885351696564,10.071931978083995
+9,pick up the black bowl on the wooden cabinet and place it on the plate,4,5275,220,False,0.5081039111168195,3.8835266488145415
