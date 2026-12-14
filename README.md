@@ -1,4 +1,4 @@
-# Rei0-WAM v5
+# Rei0-WAM
 
 A language-conditioned **world–action model** for robot manipulation. Given four RGB frames and an instruction, V-JEPA forecasts four spatial feature maps covering the next eight frames. A flow-matching Action DiT reads the forecast and the instruction to generate eight robot commands.
 
@@ -6,7 +6,7 @@ A language-conditioned **world–action model** for robot manipulation. Given fo
 
 [Model code](rei_wam/model.py) · [Results](#first-results) · [Quick start](#quick-start) · [Diagram and equations (PDF)](docs/architecture.pdf) · [Interactive diagram (HTML)](docs/architecture.html)
 
-![Rei0-WAM v5 architecture with the video path on the left and Qwen KV cache on the right](docs/architecture.png)
+![Rei0-WAM architecture with the video path on the left and Qwen KV cache on the right](docs/architecture.png)
 
 The tabs in the image are a preview. After cloning, open [docs/architecture.html](docs/architecture.html) locally to select a video block, action index, attention head or Euler step. The file works offline.
 
@@ -144,7 +144,7 @@ $$
 
 Undo action standardization, execute the first four commands, refresh the four-frame history and replan. The instruction cache can be reused until the instruction changes.
 
-[Full equation sheet](docs/rei0-v5-formulas.png)
+[Full equation sheet](docs/rei0-formulas.png)
 
 ### Training recipe
 
@@ -228,7 +228,7 @@ Each row sums attention over text tokens or a map's 100 patches, averaged over 1
 
 ## Quick start
 
-This repository contains the v5 model, a training update for prepared batches, sampling code, tests and evaluation artifacts. The trained policy checkpoint, dataset conversion pipeline and simulator runner are outside this release. The pretrained backbones alone do not reproduce the reported behavior.
+This repository contains the Rei0-WAM model, a training update for prepared batches, sampling code, tests and evaluation artifacts. The trained policy checkpoint, dataset conversion pipeline and simulator runner are outside this release. The pretrained backbones alone do not reproduce the reported behavior.
 
 ### Run the tests
 
@@ -285,7 +285,7 @@ print(chunk.shape)  # torch.Size([1, 8, 7])
 
 For the full update, use [`optimizer_for` and `train_step`](rei_wam/training.py) with the batch order above. Cache observation tokens, text KV and target maps in float16. Restore the observations and targets to float32 before a training step. Standardize each action dimension with the Spatial training statistics for both suites and a minimum standard deviation of $10^{-4}$.
 
-Save `model.learned_state()` and restore it with `model.restore(weights)`. A v5 training snapshot stores these weights under `snapshot["model"]`. Keep the action statistics alongside the checkpoint. To reproduce the simulator convention, undo standardization, threshold the last coordinate at 0.5, map the resulting bit $g$ to $1-2g$ and clip commands to $[-1,1]$.
+Save `model.learned_state()` and restore it with `model.restore(weights)`. A training snapshot stores these weights under `snapshot["model"]`. Keep the action statistics alongside the checkpoint. To reproduce the simulator convention, undo standardization, threshold the last coordinate at 0.5, map the resulting bit $g$ to $1-2g$ and clip commands to $[-1,1]$.
 
 ### Implementation check
 
