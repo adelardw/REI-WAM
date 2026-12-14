@@ -1,12 +1,20 @@
-# Rei0-WAM
+# REI-WAM
 
 A language-conditioned **world–action model** for robot manipulation. Given four RGB frames and an instruction, V-JEPA forecasts four spatial feature maps covering the next eight frames. A flow-matching Action DiT reads the forecast and the instruction to generate eight robot commands.
 
 **LIBERO-Spatial at step 18,489** · Familiar task success rose from 12.5% to **40% (16/40)** on matched starts. Held-out success remained **0/10**.
 
+![Three successful REI-WAM rollouts showing the robot moving a bowl to the plate from an open drawer, the table and a cabinet](docs/rollouts-18489.gif)
+
+**Successful rollouts · step 18,489**
+
+From left to right, the bowl starts in the open top drawer, between the plate and the ramekin, and on the cabinet. These are three familiar LIBERO-Spatial tasks.
+
+[Open drawer rollout · 6.7 s (MP4)](docs/drawer-18489.mp4) · [All 16 successful rollouts · 1 min 33 s (MP4)](docs/successes-18489.mp4)
+
 [Model code](rei_wam/model.py) · [Results](#first-results) · [Quick start](#quick-start) · [Diagram and equations (PDF)](docs/architecture.pdf) · [Interactive diagram (HTML)](docs/architecture.html)
 
-![Rei0-WAM architecture with the video path on the left and Qwen KV cache on the right](docs/architecture.png)
+![REI-WAM architecture with the video path on the left and Qwen KV cache on the right](docs/architecture.png)
 
 The tabs in the image are a preview. After cloning, open [docs/architecture.html](docs/architecture.html) locally to select a video block, action index, attention head or Euler step. The file works offline.
 
@@ -144,7 +152,7 @@ $$
 
 Undo action standardization, execute the first four commands, refresh the four-frame history and replan. The instruction cache can be reused until the instruction changes.
 
-[Full equation sheet](docs/rei0-formulas.png)
+[Full equation sheet](docs/rei-wam-formulas.png)
 
 ### Training recipe
 
@@ -228,7 +236,7 @@ Each row sums attention over text tokens or a map's 100 patches, averaged over 1
 
 ## Quick start
 
-This repository contains the Rei0-WAM model, a training update for prepared batches, sampling code, tests and evaluation artifacts. The trained policy checkpoint, dataset conversion pipeline and simulator runner are outside this release. The pretrained backbones alone do not reproduce the reported behavior.
+This repository contains the REI-WAM model, a training update for prepared batches, sampling code, tests and evaluation artifacts. The trained policy checkpoint, dataset conversion pipeline and simulator runner are outside this release. The pretrained backbones alone do not reproduce the reported behavior.
 
 ### Run the tests
 

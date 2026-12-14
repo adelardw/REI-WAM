@@ -1,4 +1,4 @@
-"""REI-WAM v5. The public training interface uses standardized actions."""
+"""REI-WAM. The public training interface uses standardized actions."""
 
 import torch
 from torch import nn
@@ -127,5 +127,5 @@ class ReiWAM(nn.Module):
     def restore(self, weights):
         expected = {k for k, p in self.named_parameters() if p.requires_grad}
         if expected != weights.keys():
-            raise ValueError("Expected the complete set of v5 trainable parameters")
+            raise ValueError("Expected the complete set of REI-WAM trainable parameters")
         self.load_state_dict(weights, strict=False)

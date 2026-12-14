@@ -1,4 +1,4 @@
-"""One v5 update on a prepared batch of 24 cached windows."""
+"""One REI-WAM update on a prepared batch of 24 cached windows."""
 
 import math
 
