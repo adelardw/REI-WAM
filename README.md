@@ -4,13 +4,24 @@ A language-conditioned **world–action model** for robot manipulation. Given fo
 
 **LIBERO-Spatial at step 18,489** · Familiar task success rose from 12.5% to **40% (16/40)** on matched starts. Held-out success remained **0/10**.
 
-![Three successful REI-WAM rollouts showing the robot moving a bowl to the plate from an open drawer, the table and a cabinet](docs/rollouts-18489.gif)
+![Three successful REI-WAM rollouts showing the robot moving a bowl to the plate from an open drawer, the table and a cabinet](docs/rollouts-18489-prompts.gif)
 
 **Successful rollouts · step 18,489**
 
 Each clip shows the LIBERO instruction sent to Qwen at the start of the episode. The policy reuses the same text cache throughout the rollout. All three examples are familiar tasks. The drawer starts open.
 
-[Open drawer rollout · 6.7 s (MP4)](docs/drawer-18489.mp4) · [All 16 successful rollouts · 1 min 33 s (MP4)](docs/successes-18489.mp4)
+<details>
+<summary>Read the three prompts as text</summary>
+
+| Clip | Instruction sent to Qwen |
+|---|---|
+| Left | pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate |
+| Center | pick up the black bowl between the plate and the ramekin and place it on the plate |
+| Right | pick up the black bowl on the wooden cabinet and place it on the plate |
+
+</details>
+
+[Open drawer rollout · 6.7 s (MP4)](docs/drawer-18489-prompt.mp4) · [All 16 successful rollouts · 1 min 33 s (MP4)](docs/successes-18489-prompts.mp4)
 
 [Model code](rei_wam/model.py) · [Results](#first-results) · [Quick start](#quick-start) · [Diagram and equations (PDF)](docs/architecture.pdf) · [Interactive diagram (HTML)](docs/architecture.html)
 
@@ -195,9 +206,9 @@ Green marks task completion. Orange marks a lift of at least 5 cm without comple
 <details>
 <summary>Earlier rollout videos · step 9,833</summary>
 
-![Step 9,833 on task 2, initial state 0](docs/rollout.gif)
+![Step 9,833 on task 2, initial state 0](docs/rollout-9833-prompt.gif)
 
-Task 2, initial state 0. The policy moves the bowl from the ramekin to the plate. [Watch the five successes at step 9,833 (MP4)](docs/successes.mp4)
+Task 2, initial state 0. The policy moves the bowl from the ramekin to the plate. [Watch the five successes at step 9,833 (MP4)](docs/successes-9833-prompts.mp4)
 
 </details>
 
