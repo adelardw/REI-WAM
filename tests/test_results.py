@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-DOCS = Path(__file__).resolve().parents[1] / "docs"
+DOCS = Path(__file__).resolve().parents[1] / "docs" / "archive"
 
 
 class ResultsTests(unittest.TestCase):

@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1220" viewBox="0 0 1080 1220">
+<rect width="1080" height="1220" fill="#fff"/>
+<defs>
+<marker id="v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path fill="#b75517" d="M0 0L10 5 0 10Z"/>
+</marker>
+<marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path fill="#2c58af" d="M0 0L10 5 0 10Z"/>
+</marker>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path fill="#137856" d="M0 0L10 5 0 10Z"/>
+</marker>
+<marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path fill="#7353ac" d="M0 0L10 5 0 10Z"/>
+</marker>
+<marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path fill="#526679" d="M0 0L10 5 0 10Z"/>
+</marker>
+</defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="62" y="68" font-size="34" font-weight="700" fill="#172a3d" text-anchor="start">REI-WAM</text>
+<text x="1016" y="66" font-size="18" font-weight="400" fill="#546779" text-anchor="end">Separate Predictor   /   7.03M trainable parameters</text>
+<path stroke="#dbe4ea" d="M62 91H1016"/>
+<text x="397" y="132" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">4 RGB frames   ·   160 × 160</text>
+<rect x="299" y="149" width="40" height="40" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<path d="M309 149v40 M299 159h40" stroke="#f0bd95" stroke-width=".8"/>
+<path d="M319 149v40 M299 169h40" stroke="#f0bd95" stroke-width=".8"/>
+<path d="M329 149v40 M299 179h40" stroke="#f0bd95" stroke-width=".8"/>
+<rect x="350" y="149" width="40" height="40" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<path d="M360 149v40 M350 159h40" stroke="#f0bd95" stroke-width=".8"/>
+<path d="M370 149v40 M350 169h40" stroke="#f0bd95" stroke-width=".8"/>
+<path d="M380 149v40 M350 179h40" stroke="#f0bd95" stroke-width=".8"/>
+<rect x="401" y="149" width="40" height="40" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<path d="M411 149v40 M401 159h40" stroke="#f0bd95" stroke-width=".8"/>
+<path d="M421 149v40 M401 169h40" stroke="#f0bd95" stroke-width=".8"/>
+<path d="M431 149v40 M401 179h40" stroke="#f0bd95" stroke-width=".8"/>
+<rect x="452" y="149" width="40" height="40" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<path d="M462 149v40 M452 159h40" stroke="#f0bd95" stroke-width=".8"/>
+<path d="M472 149v40 M452 169h40" stroke="#f0bd95" stroke-width=".8"/>
+<path d="M482 149v40 M452 179h40" stroke="#f0bd95" stroke-width=".8"/>
+<text x="843" y="132" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Instruction</text>
+<path d="M843 148V172" stroke="#2c58af" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#t)"/>
+<rect x="713" y="173" width="260" height="70" rx="10" stroke-width="1.4" fill="#f0f5ff" stroke="#7297e6"/>
+<text x="843" y="205" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Qwen2.5-0.5B</text>
+<text x="843" y="230" font-size="16" font-weight="400" fill="#2c58af" text-anchor="middle">Frozen  ·  one prefill</text>
+<path d="M843 243V262" stroke="#2c58af" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#t)"/>
+<rect x="713" y="263" width="260" height="71" rx="10" stroke-width="1.4" fill="#f0f5ff" stroke="#7297e6"/>
+<text x="843" y="295.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Text K / V cache</text>
+<text x="843" y="320.5" font-size="16" font-weight="400" fill="#2c58af" text-anchor="middle">Layers 2, 4, …, 24</text>
+<path d="M397 189V219" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
+<rect x="127" y="220" width="540" height="121" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<text x="397" y="250" font-size="21" font-weight="600" fill="#192635" text-anchor="middle">V-JEPA 2.1 ViT-B/16   ·   12 blocks</text>
+<text x="397" y="282" font-size="19" font-weight="600" fill="#b75517" text-anchor="middle">Joined Attention   ·   QKV LoRA r8</text>
+<text x="397" y="317" font-size="17" font-weight="400" fill="#526679" text-anchor="middle">200 observed tokens   ·   12 heads × 64</text>
+<path d="M713 299H668" stroke="#2c58af" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#t)"/>
+<path d="M397 341V370" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
+<rect x="172" y="371" width="450" height="50" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<text x="397" y="402" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Observed features   ·   200 × 768</text>
+<path d="M397 421V458" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
+<rect x="127" y="459" width="540" height="123" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<text x="397" y="493" font-size="21" font-weight="600" fill="#192635" text-anchor="middle">Future Predictor   ·   2 blocks × 384</text>
+<text x="397" y="524" font-size="17" font-weight="400" fill="#b75517" text-anchor="middle">400 queries with fixed time, row and column codes</text>
+<text x="397" y="554" font-size="17" font-weight="400" fill="#526679" text-anchor="middle">Self-attention  →  cross-attention  →  MLP</text>
+<path d="M713 514H668" stroke="#7353ac" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#s)"/>
+<path d="M172 396H78V712H126" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
+<rect x="713" y="473" width="260" height="82" rx="10" stroke-width="1.4" fill="#f6f3ff" stroke="#9b83d0"/>
+<text x="843" y="511" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Robot state history</text>
+<text x="843" y="536" font-size="16" font-weight="400" fill="#7353ac" text-anchor="middle">4 steps × 8 values</text>
+<path d="M397 582V656" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
+<rect x="127" y="657" width="540" height="95" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<text x="397" y="685" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Visual trajectory   ·   600 × 768</text>
+<rect x="160" y="700" width="74" height="34" rx="10" stroke-width="1.4" fill="#f7f9fc" stroke="#c4d1dc"/>
+<text x="197" y="723" font-size="15" font-weight="500" fill="#192635" text-anchor="middle">−3, −2</text>
+<rect x="240" y="700" width="74" height="34" rx="10" stroke-width="1.4" fill="#f7f9fc" stroke="#c4d1dc"/>
+<text x="277" y="723" font-size="15" font-weight="500" fill="#192635" text-anchor="middle">−1, 0</text>
+<rect x="320" y="700" width="74" height="34" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<text x="357" y="723" font-size="15" font-weight="500" fill="#192635" text-anchor="middle">+1, +2</text>
+<rect x="400" y="700" width="74" height="34" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<text x="437" y="723" font-size="15" font-weight="500" fill="#192635" text-anchor="middle">+3, +4</text>
+<rect x="480" y="700" width="74" height="34" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<text x="517" y="723" font-size="15" font-weight="500" fill="#192635" text-anchor="middle">+5, +6</text>
+<rect x="560" y="700" width="74" height="34" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
+<text x="597" y="723" font-size="15" font-weight="500" fill="#192635" text-anchor="middle">+7, +8</text>
+<rect x="713" y="652" width="260" height="86" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
+<text x="843" y="692" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Noisy actions  +  τ</text>
+<text x="843" y="717" font-size="16" font-weight="400" fill="#137856" text-anchor="middle">8 × 7  ·  flow time</text>
+<path d="M397 752V818" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
+<path d="M713 702H687V792H564V818" stroke="#137856" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M127 710H84V975H126" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
+<rect x="127" y="819" width="540" height="83" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
+<text x="397" y="857.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Action DiT 1   ·   width 160</text>
+<text x="397" y="882.5" font-size="16" font-weight="400" fill="#137856" text-anchor="middle">Text + both observed maps + one paired future map</text>
+<rect x="127" y="937" width="540" height="83" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
+<text x="397" y="975.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Action DiT 2   ·   width 160</text>
+<text x="397" y="1000.5" font-size="16" font-weight="400" fill="#137856" text-anchor="middle">Text + both observed maps + all four future maps</text>
+<path d="M397 902V936" stroke="#137856" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M973 299H1011V844H668" stroke="#2c58af" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#t)"/>
+<path d="M1011 844V960H668" stroke="#2c58af" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#t)"/>
+<text x="811" y="835" font-size="16" font-weight="500" fill="#2c58af" text-anchor="middle">Qwen K / V   ·   layer 12</text>
+<text x="811" y="951" font-size="16" font-weight="500" fill="#2c58af" text-anchor="middle">Qwen K / V   ·   layer 24</text>
+<path d="M843 555V601H987V879H668" stroke="#7353ac" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#s)"/>
+<path d="M987 879V997H668" stroke="#7353ac" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#s)"/>
+<text x="803" y="901" font-size="16" font-weight="500" fill="#7353ac" text-anchor="middle">State tokens</text>
+<text x="803" y="1019" font-size="16" font-weight="500" fill="#7353ac" text-anchor="middle">State tokens</text>
+<path d="M397 1020V1051" stroke="#137856" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="397" y="1073" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Flow velocity   ·   5 Euler steps</text>
+<path d="M397 1085V1103" stroke="#137856" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="171" y="1104" width="51" height="43" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
+<text x="196.5" y="1131.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">a0</text>
+<rect x="228" y="1104" width="51" height="43" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
+<text x="253.5" y="1131.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">a1</text>
+<rect x="285" y="1104" width="51" height="43" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
+<text x="310.5" y="1131.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">a2</text>
+<rect x="342" y="1104" width="51" height="43" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
+<text x="367.5" y="1131.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">a3</text>
+<rect x="399" y="1104" width="51" height="43" rx="10" stroke-width="1.4" fill="#f7f9fc" stroke="#c4d1dc"/>
+<text x="424.5" y="1131.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">a4</text>
+<rect x="456" y="1104" width="51" height="43" rx="10" stroke-width="1.4" fill="#f7f9fc" stroke="#c4d1dc"/>
+<text x="481.5" y="1131.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">a5</text>
+<rect x="513" y="1104" width="51" height="43" rx="10" stroke-width="1.4" fill="#f7f9fc" stroke="#c4d1dc"/>
+<text x="538.5" y="1131.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">a6</text>
+<rect x="570" y="1104" width="51" height="43" rx="10" stroke-width="1.4" fill="#f7f9fc" stroke="#c4d1dc"/>
+<text x="595.5" y="1131.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">a7</text>
+<text x="397" y="1180" font-size="17" font-weight="500" fill="#137856" text-anchor="middle">Execute the first 4 commands, then observe again</text>
+<text x="840" y="1085" font-size="17" font-weight="600" fill="#526679" text-anchor="middle">Training only</text>
+<text x="840" y="1113" font-size="16" font-weight="400" fill="#526679" text-anchor="middle">Frozen V-JEPA targets</text>
+<text x="840" y="1137" font-size="16" font-weight="400" fill="#526679" text-anchor="middle">from 8 recorded future frames</text>
+<text x="840" y="1167" font-size="17" font-weight="500" fill="#526679" text-anchor="middle">Video MAE + flow MSE</text>
+</g>
+</svg>

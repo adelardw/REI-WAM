@@ -6,6 +6,7 @@ from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
 
 from .action import ActionDiT
+from .predictor import Predictor
 from .video import VideoBlock, rotary_grid
 
 
@@ -38,8 +39,8 @@ class ReiWAM(nn.Module):
         self.video_mod_embed = encoder.video_mod_embed
         self.blocks = nn.ModuleList(VideoBlock(block) for block in encoder.blocks)
         self.norm = encoder.norms_block[-1]
-        self.future_query = nn.Parameter(torch.randn(1, 1, 768) * 0.02)
         self.action = ActionDiT()
+        self.predictor = Predictor()
 
         cos, sin = rotary_grid(encoder.blocks[0].attn)
         self.register_buffer("video_cos", cos, persistent=False)
@@ -64,7 +65,10 @@ class ReiWAM(nn.Module):
         x = self.patch_embed(pixels(rgb)) + self.video_mod_embed
         return x.half().float()  # Match the training cache.
 
-    def forecast(self, observed, prefix):
+    def trajectory(self, observed, prefix, states):
+        """Return text-conditioned observations and the predicted four-map future."""
+        if states.shape != (len(observed), 4, 8):
+            raise ValueError("Expected normalized robot history [B,4,8]")
         kv, mask = prefix
         batch = len(observed)
         if observed.shape != (batch, 200, 768):
@@ -74,15 +78,19 @@ class ReiWAM(nn.Module):
         if kv.shape != (batch, 12, 2, 2, mask.size(1), 64):
             raise ValueError("Expected Qwen KV [B, 12, 2, 2, L, 64]")
 
-        queries = self.future_query.expand(batch, 400, -1)
-        x = torch.cat((observed, queries), dim=1)
+        x = observed
         rotation = self.video_cos, self.video_sin
         for i, block in enumerate(self.blocks):
             if self.training and torch.is_grad_enabled():
                 x = checkpoint(block, x, kv[:, i], mask, rotation, use_reentrant=False)
             else:
                 x = block(x, kv[:, i], mask, rotation)
-        return self.norm(x[:, 200:]).reshape(batch, 4, 100, 768)
+        obs = self.norm(x)
+        return obs, self.predictor(obs, states)
+
+    def prepare(self, observed, prefix, states):
+        obs, future = self.trajectory(observed, prefix, states)
+        return future, self.action.context(obs, future, prefix, states)
 
     @staticmethod
     def apply_noise(actions, noise, tau):
@@ -92,29 +100,27 @@ class ReiWAM(nn.Module):
     def predict_velocity(self, noisy, tau, context):
         return self.action(noisy, tau, context)
 
-    def forward(self, observed, prefix, targets, actions, *, noise=None, tau=None):
+    def forward(self, observed, prefix, states, targets, actions, *, noise=None, tau=None):
         """Train both paths together. Only the loss sees the actual future."""
         if noise is None:
             noise = torch.randn_like(actions)
         if tau is None:
             tau = torch.rand(len(actions), device=actions.device)
-        z = self.forecast(observed, prefix)
+        z, context = self.prepare(observed, prefix, states)
         if targets.shape != z.shape or actions.shape != (len(z), 8, 7):
             raise ValueError("Expected targets [B,4,100,768] and actions [B,8,7]")
         noisy, velocity = self.apply_noise(actions, noise, tau)
-        context = self.action.context(z, prefix)
         pred = self.predict_velocity(noisy, tau, context)
         flow = F.mse_loss(pred, velocity)
         video = F.l1_loss(z, targets.detach())
         return {"loss": flow + video, "flow_mse": flow, "video_mae": video}
 
     @torch.no_grad()
-    def sample(self, observed, prefix, *, steps=5, noise=None):
+    def sample(self, observed, prefix, states, *, steps=5, noise=None):
         """Return eight standardized actions, reusing one forecast throughout."""
         if steps < 1:
             raise ValueError("Euler steps must be positive")
-        z = self.forecast(observed, prefix)
-        context = self.action.context(z, prefix)
+        z, context = self.prepare(observed, prefix, states)
         x = torch.randn(len(z), 8, 7, device=z.device) if noise is None else noise
         for i in range(steps):
             tau = x.new_full((len(z),), i / steps)
