@@ -7,14 +7,18 @@ import torch
 
 def optimizer_for(model):
     lora = [p for p in model.blocks.parameters() if p.requires_grad]
-    expert = [model.future_query, *model.action.parameters()]
+    expert = [
+        p
+        for name, p in model.named_parameters()
+        if p.requires_grad and not name.startswith("blocks.")
+    ]
     return torch.optim.AdamW(
         [{"params": lora, "lr": 1e-4}, {"params": expert, "lr": 2.2e-4}],
         weight_decay=0.01,
     )
 
 
-def train_step(model, optimizer, step, observed, prefix, targets, actions):
+def train_step(model, optimizer, step, observed, prefix, states, targets, actions):
     """Order: 12 Spatial, 6 Goal, then 3 adjacent pairs with different goals."""
     if len(actions) != 24 or not 1 <= step <= 50_000:
         raise ValueError("Expected 24 samples and a one-based step in [1, 50000]")
@@ -38,6 +42,7 @@ def train_step(model, optimizer, step, observed, prefix, targets, actions):
         losses = model(
             observed[rows],
             (kv[rows], valid[rows]),
+            states[rows],
             targets[rows],
             actions[rows],
             noise=noise[rows],

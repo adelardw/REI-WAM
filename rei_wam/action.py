@@ -27,9 +27,9 @@ class SplitZAttention(nn.Module):
         super().__init__()
         self.q_proj = nn.Linear(width, 768, bias=False)
         self.out_proj = nn.Linear(768, width, bias=False)
-        visible = torch.ones(8, 400, dtype=torch.bool)
+        visible = torch.ones(8, 600, dtype=torch.bool)
         if local:
-            visible = torch.arange(8)[:, None] // 2 == torch.arange(400)[None, :] // 100
+            visible[:, 200:] = torch.arange(8)[:, None] // 2 == torch.arange(400)[None, :] // 100
         self.register_buffer("visible", visible, persistent=False)
 
     def forward(self, query, z, text):
@@ -54,9 +54,11 @@ class ActionBlock(nn.Module):
         self.cross = SplitZAttention(width, local)
         self.ff = nn.Sequential(nn.Linear(width, 3 * width), nn.GELU(), nn.Linear(3 * width, width))
 
-    def forward(self, x, time, z, text):
+    def forward(self, x, time, z, text, history):
         q = self.before_self(x, time)
-        x = x + self.self_attn(q, q, q, need_weights=False)[0]
+        # Only the action queries update. All four state tokens remain read-only.
+        memory = torch.cat((history, q), dim=1)
+        x = x + self.self_attn(q, memory, memory, need_weights=False)[0]
         x = x + self.cross(self.before_cross(x, time), z, text)
         return x + self.ff(self.before_ff(x, time))
 
@@ -64,6 +66,9 @@ class ActionBlock(nn.Module):
 class ActionDiT(nn.Module):
     def __init__(self, width=160):
         super().__init__()
+        self.state_proj = nn.Linear(8, width)
+        self.state_pos = nn.Parameter(torch.randn(1, 4, width) * 0.02)
+        self.state_norm = nn.LayerNorm(width)
         self.noisy = nn.Linear(7, width)
         self.chunk = nn.Parameter(torch.randn(1, 8, width) * 0.02)
         self.register_buffer("freq", torch.exp(torch.linspace(0, math.log(1000), 24)))
@@ -79,20 +84,25 @@ class ActionDiT(nn.Module):
         self.final_norm = AdaLN(width)
         self.out = nn.Linear(width, 7)
 
-    def context(self, z, prefix):
-        """Prepare once for all Euler steps. Slots 5 and 11 are Qwen layers 12 and 24."""
-        if z.shape[1:] != (4, 100, 768):
-            raise ValueError("Expected forecast [B, 4, 100, 768]")
+    def context(self, obs, future, prefix, states):
+        """One visual memory shared across all Euler steps, ordered by frame pair."""
+        batch = len(obs)
+        if obs.shape != (batch, 200, 768) or future.shape != (batch, 4, 100, 768):
+            raise ValueError("Expected 200 observed and 400 predicted visual tokens")
+        if states.shape != (batch, 4, 8):
+            raise ValueError("Expected normalized robot history [B,4,8]")
         kv, mask = prefix
-        visual = z.flatten(1, 2).unflatten(-1, (12, 64)).transpose(1, 2)
+        z = torch.cat((obs, future.flatten(1, 2)), dim=1)
+        visual = z.unflatten(-1, (12, 64)).transpose(1, 2)
         text = [(*text_heads(kv[:, i], z.dtype), mask) for i in (5, 11)]
-        return visual, text
+        history = self.state_norm(self.state_proj(states) + self.state_pos)
+        return visual, text, history
 
     def forward(self, noisy, tau, context):
-        z, text = context
+        z, text, history = context
         angles = tau.reshape(len(noisy), 1) * self.freq
         time = self.time(torch.cat((angles.cos(), angles.sin()), dim=-1))
         x = self.noisy(noisy) + self.chunk
         for block, layer in zip(self.blocks, text):
-            x = block(x, time, z, layer)
+            x = block(x, time, z, layer, history)
         return self.out(self.final_norm(x, time))
