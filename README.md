@@ -8,7 +8,7 @@ A language-conditioned **world–action model** for robot manipulation. Given fo
 
 **Successful rollouts · step 18,489**
 
-From left to right, the bowl starts in the open top drawer, between the plate and the ramekin, and on the cabinet. These are three familiar LIBERO-Spatial tasks.
+Each clip shows the LIBERO instruction sent to Qwen at the start of the episode. The policy reuses the same text cache throughout the rollout. All three examples are familiar tasks. The drawer starts open.
 
 [Open drawer rollout · 6.7 s (MP4)](docs/drawer-18489.mp4) · [All 16 successful rollouts · 1 min 33 s (MP4)](docs/successes-18489.mp4)
 
