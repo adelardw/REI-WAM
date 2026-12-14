@@ -2,7 +2,7 @@
 
 A language-conditioned **world–action model** for robot manipulation. Given four RGB frames and an instruction, V-JEPA forecasts four spatial feature maps covering the next eight frames. A flow-matching Action DiT reads the forecast and the instruction to generate eight robot commands.
 
-**First results on LIBERO-Spatial** · 5/40 successes on familiar tasks at step 9,833 and 0/4 on held-out tasks at step 10,000. These are small, separate simulator evaluations. Generalization remains open.
+**LIBERO-Spatial at step 18,489** · Familiar task success rose from 12.5% to **40% (16/40)** on matched starts. Held-out success remained **0/10**.
 
 [Model code](rei_wam/model.py) · [Results](#first-results) · [Quick start](#quick-start) · [Diagram and equations (PDF)](docs/architecture.pdf) · [Interactive diagram (HTML)](docs/architecture.html)
 
@@ -159,49 +159,68 @@ This count excludes the frozen weights of Qwen and V-JEPA.
 
 - **Data.** [LIBERO in LeRobot format](https://huggingface.co/datasets/nvidia/LIBERO_LeRobot_v3/tree/e5907374380b8f96511957e6ba5582be52a1e179). Training used 351 Spatial episodes (40,072 windows) and 347 Goal episodes (40,900 windows). Spatial tasks 3 and 8 were held out. Goal task 0 was excluded. Another 32 Goal episodes were reserved for diagnostics and model selection.
 - **Batch.** 12 Spatial windows, 6 Goal windows and 3 matched pairs of Goal windows. Each pair shares its noise and flow time. The pairs contrast object choice at the start or destination choice while carrying. Within each task pair, the sampler finds three nearby images by mean absolute RGB distance at $20\times20$ and chooses the one with the largest difference in mean XYZ command over the next four actions.
-- **Optimization.** AdamW, weight decay 0.01, gradient norm limit 1, batch 24 in six microbatches. Peak learning rates are $10^{-4}$ for LoRA and $2.2\times10^{-4}$ for the query and expert. Linear warmup lasts 300 steps, then cosine decay to 10% of peak. The planned budget is 50,000 updates with validation every 10,000. The results below cover the first scheduled validation.
+- **Optimization.** AdamW, weight decay 0.01, gradient norm limit 1, batch 24 in six microbatches. Peak learning rates are $10^{-4}$ for LoRA and $2.2\times10^{-4}$ for the query and expert. Linear warmup lasts 300 steps, then cosine decay to 10% of peak. The planned budget is 50,000 updates with validation every 10,000. We also evaluated the saved checkpoint at step 18,489 on macOS.
 
 ## First results
 
 ### Closed-loop evaluation
 
-| Checkpoint | LIBERO-Spatial split | Protocol | Task success |
-|---|---|---|---:|
-| 9,833 | Eight familiar tasks | 5 starts each, states 0–4 | **5/40 (12.5%)** |
-| 10,000 | Two held-out tasks | 2 starts each, states 0–1 | **0/4 (0%)** |
+At step 18,489 the policy completed **16 of 40 familiar trials (40%)**, up from 5 of 40 (12.5%). It succeeded at least once on each of the eight familiar tasks. **Both checkpoints scored 0/10 on held-out tasks.**
 
-The simulator checks whether the target bowl reaches the plate. Each trial allows up to 220 commands. The evaluations use different checkpoints and task sets. They do not measure a change in success rate over training or a full LIBERO benchmark score.
+| LIBERO-Spatial | Step 9,833 | Step 18,489 |
+|---|---:|---:|
+| Familiar · task completed | 5/40 (12.5%) | **16/40 (40%)** |
+| Familiar · bowl lifted ≥ 5 cm | 14/40 (35%) | 28/40 (70%) |
+| Held out · task completed | 0/10 | 0/10 |
+| Held out · bowl lifted ≥ 5 cm | 0/10 | 0/10 |
 
-![One successful simulated rollout, task 2, initial state 0](docs/rollout.gif)
+We evaluated both checkpoints on macOS with PyTorch MPS. Each task used five simulator starts (S0–S4). We verified identical initial RGB checksums and random seeds across all 50 pairs. LIBERO checks whether the target bowl reaches the plate within 220 commands. The lift count includes successful trials. These results cover a small set of starts in one suite.
 
-*Task 2, initial state 0. The policy moves the bowl from the ramekin to the plate.* [Watch all five successes (MP4)](docs/successes.mp4) · [All 40 trial records (CSV)](docs/rollouts.csv)
+![Target bowl lift and task success for all 50 matched starts at steps 9,833 and 18,489](docs/rollouts.png)
 
-![Maximum lift and task outcome for each familiar start](docs/rollouts.png)
+Green marks task completion. Orange marks a lift of at least 5 cm without completion. Gray marks the remaining trials. Each cell gives the maximum lift in centimeters. The last two rows are held-out tasks. [All 100 trial records (CSV)](docs/rollouts.csv)
 
-Green cells indicate task completion. Orange means the bowl rose at least 5 cm without task completion. Gray means neither condition was met. **14/40** trials reached the lift threshold, including all five successes. A lift alone does not establish a stable grasp.
+- **Familiar tasks.** The later checkpoint gained 14 successes and lost 3. Both checkpoints succeeded on 2 of the same starts. The biggest gain came from the bowl between the plate and the ramekin (0/5 to 4/5). The open top drawer improved from 0/5 to 2/5.
+- **Held-out tasks.** The median distance from the gripper center to the target bowl center at first closure fell from 27.0 cm to 20.9 cm. The corresponding distance on familiar tasks was 7.6 cm at step 18,489. The policy still closed far from the target on both held-out tasks.
+- **Scheduled check.** The earlier [step 10,000 evaluation](docs/validation.json) used only states 0 and 1 on each held-out task and scored 0/4. We report it separately from the five-start comparison.
+
+<details>
+<summary>Earlier rollout videos · step 9,833</summary>
+
+![Step 9,833 on task 2, initial state 0](docs/rollout.gif)
+
+Task 2, initial state 0. The policy moves the bowl from the ramekin to the plate. [Watch the five successes at step 9,833 (MP4)](docs/successes.mp4)
+
+</details>
 
 ### Optimization and validation
 
-![Total training loss, flow MSE and forecast MAE](docs/training.png)
+![Total training loss, flow MSE and forecast MAE through step 18,475](docs/training.png)
 
-Thin lines show 396 logged training measurements through step 9,825. Dark lines show a trailing mean of ten records. The training curves decrease. We have only one scheduled validation point in this report, so these curves cannot establish convergence. [Training CSV](docs/training.csv) · [Validation and instruction probes](docs/validation.json)
+Thin lines show 742 training measurements through step 18,475, the last logged update before the checkpoint. Dark lines show a trailing mean of ten records. [Training CSV](docs/training.csv)
 
-| Step 10,000 | Windows | Total loss | Flow MSE | Video MAE | Copy MAE |
-|---|---:|---:|---:|---:|---:|
-| Spatial · unseen tasks | 162 | 0.71498 | 0.53162 | 0.18336 | 0.15600 |
-| Goal · reserved episodes | 64 | 0.69304 | 0.52281 | 0.17023 | 0.14811 |
+We evaluated steps 10,000 and 18,489 locally on the same recorded windows with fixed noise and flow times. Step 18,489 was an extra evaluation between scheduled checks. The rollout baseline above is step 9,833. [Local validation and instruction probes (JSON)](docs/validation-macos.json)
 
-**The video forecast is still weak.** Repeating the frozen embedding of the last observed pair across all four future positions gives lower MAE. On held-out Spatial tasks, the learned forecast has **17.5% higher error**. The RMS magnitude of changes between predicted maps is only 15.9% of the target changes. This is evidence of too little predicted motion. The copy baseline is used only for evaluation.
+| Split | Step | Windows | Total loss | Flow MSE | Video MAE | Copy MAE | XYZ action MAE |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Spatial · held-out tasks | 10,000 | 162 | 0.71498 | 0.53162 | 0.18336 | 0.15600 | 0.22647 |
+| Spatial · held-out tasks | 18,489 | 162 | 0.71088 | 0.53340 | 0.17748 | 0.15600 | 0.22781 |
+| Goal · reserved episodes | 10,000 | 64 | 0.69304 | 0.52281 | 0.17023 | 0.14811 | 0.12585 |
+| Goal · reserved episodes | 18,489 | 64 | 0.66290 | 0.49943 | 0.16347 | 0.14811 | 0.11289 |
+
+On held-out Spatial tasks, the lower total loss came from improved video MAE. Flow MSE and XYZ action MAE rose slightly. Both errors fell on the reserved Goal episodes.
+
+**The forecast still underestimates motion.** Repeating the frozen embedding of the last observed pair across all four future positions gives lower MAE. On held-out Spatial, the forecast's excess error over this copy baseline narrowed from 17.5% to 13.8%. The RMS magnitude of changes between predicted maps fell from 15.9% to 15.1% of the target changes. The copy baseline is used only for evaluation.
 
 ### Does the policy use language?
 
 We swapped instructions while holding observation and sampling noise fixed. A win means the correct instruction produced lower mean absolute XYZ action error against the demonstration over eight actions.
 
-![Fraction of windows with lower XYZ error using the correct instruction](docs/instructions.png)
+![Instruction-swap comparisons at both Spatial checkpoints and the original Goal check](docs/instructions.png)
 
-The correct instruction wins in 76/162 unseen Spatial windows. On the Goal probes, it wins in 27/32 destination choices at the start, 30/32 when the gripper is closed and 16/16 object choices at the start. Some probes reuse the same windows. These are offline comparisons.
+On held-out Spatial, the correct instruction won in **59/162 windows (36.4%)** at step 18,489, down from 76/162 (46.9%) at step 10,000. The Goal probes shown here come from the [scheduled step 10,000 check](docs/validation.json) only. Some probes reuse the same windows.
 
-On held-out Spatial, changing only the text in the video encoder moves the first four XYZ commands by 0.0060 on average. Changing only the expert's text moves them by 0.0653, in dataset action units. The expert is sensitive to language, but this sensitivity does not reliably improve the held-out actions.
+At step 18,489, changing only the video encoder's instruction shifted the first four XYZ commands by 0.0069 on average. Changing only the expert's instruction shifted them by 0.0715 in dataset action units. The expert responds to language, but the correct instruction did not reliably improve held-out actions.
 
 ![Attention mass on the text and each predicted frame pair for eight action indices](docs/attention.png)
 
@@ -264,7 +283,7 @@ chunk = model.sample(observed, prefix)
 print(chunk.shape)  # torch.Size([1, 8, 7])
 ```
 
-For the full update, use [`optimizer_for` and `train_step`](rei_wam/training.py) with the batch order above. Cache observation tokens, text KV and target maps in float16. Restore the observations and targets to float32 before a training step. Standardize each action dimension with the corresponding suite's training statistics and a minimum standard deviation of $10^{-4}$.
+For the full update, use [`optimizer_for` and `train_step`](rei_wam/training.py) with the batch order above. Cache observation tokens, text KV and target maps in float16. Restore the observations and targets to float32 before a training step. Standardize each action dimension with the Spatial training statistics for both suites and a minimum standard deviation of $10^{-4}$.
 
 Save `model.learned_state()` and restore it with `model.restore(weights)`. A v5 training snapshot stores these weights under `snapshot["model"]`. Keep the action statistics alongside the checkpoint. To reproduce the simulator convention, undo standardization, threshold the last coordinate at 0.5, map the resulting bit $g$ to $1-2g$ and clip commands to $[-1,1]$.
 
