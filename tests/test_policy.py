@@ -44,7 +44,7 @@ class JointPolicyTest(unittest.TestCase):
         torch.manual_seed(8)
         m = ReiWAM(fake_encoder())
         params = [p for p in m.parameters() if p.requires_grad]
-        self.assertEqual(sum(p.numel() for p in params), 7_030_087)
+        self.assertEqual(sum(p.numel() for p in params), 9_028_999)
         opt = optimizer_for(m)
         trained = [id(p) for g in opt.param_groups for p in g["params"]]
         self.assertCountEqual(trained, [id(p) for p in params])

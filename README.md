@@ -1,6 +1,6 @@
 # REI-WAM
 
-**With a separate Predictor** · 7,030,087 trainable parameters · [Training results](#training-results) · [Rollout videos](#rollout-videos) · [Run the model](#run-the-model)
+**With a separate Predictor** · 9,028,999 trainable parameters · [Training results](#training-results) · [Rollout videos](#rollout-videos) · [Run the model](#run-the-model)
 
 REI-WAM predicts how a scene will change over eight frames, then generates eight robot commands. The policy sees four RGB frames, four robot states and a language instruction. It executes the first four commands before observing the scene again.
 
@@ -10,33 +10,39 @@ The `with-predictor` branch runs V-JEPA on 200 observed tokens. A separate two-b
 
 ## Training results
 
-**Awaiting the first training run.** Dashes mark missing measurements. The [historical baseline](docs/archive/NOTICE.md) used a different Action DiT input and has its own archived metrics and videos.
+**LIBERO-Spatial development rollouts · 40,000 updates.** REI-WAM completed **32 of 40** trials on familiar tasks and **0 of 10** on held-out tasks. At 50,000 updates both totals stayed the same, with four familiar trials changing outcome. We selected 40,000 for the language probe because it had the lower validation loss at the tied success rate.
 
-### Validation every 10,000 updates
+| Updates | Validation loss ↓ | Flow MSE ↓ | Video MAE ↓ | Familiar ↑ | Held out ↑ |
+|---:|---:|---:|---:|---:|---:|
+| 10,000 | 0.5749 | 0.4264 | 0.1485 | 18/40 (45%) | 0/10 |
+| 20,000 | 0.5331 | 0.3903 | 0.1428 | 22/40 (55%) | 0/10 |
+| 30,000 | 0.5405 | 0.3987 | 0.1418 | 25/40 (62.5%) | 0/10 |
+| 40,000 | 0.5649 | 0.4234 | 0.1415 | **32/40 (80%)** | 0/10 |
+| 50,000 | 0.6091 | 0.4678 | 0.1413 | **32/40 (80%)** | 0/10 |
 
-Record one row per split and step. Use fixed noise and flow times for offline validation, and fixed simulator starts for paired policy comparisons. Report success as completed trials / attempts and a percentage. Keep familiar tasks and held-out tasks separate.
+- Training used 319 Spatial and 343 Goal episodes from [LIBERO LeRobot v3](https://huggingface.co/datasets/nvidia/LIBERO_LeRobot_v3/tree/e5907374380b8f96511957e6ba5582be52a1e179). The loss covers 272 fixed windows from 68 separate episodes across both suites. Noise and flow times are fixed.
+- Rollouts used five fresh simulator resets per Spatial task, 10 settling steps and up to 220 policy steps. We matched all initial image hashes across checkpoints. The two withheld tasks involve the bowl on the stove and the bowl at the center of the table. These are repeated development checks on the same starts.
+- The [historical run](docs/archive/NOTICE.md) used a different policy and evaluation design. Its score cannot isolate the effect of the Predictor. The [full Spatial protocol](benchmark/README.md) is a separate experiment.
 
-| Step | Split | Total loss ↓ | Flow MSE ↓ | Video MAE ↓ | XYZ MAE ↓ | Lift rate ↑ | Success rate ↑ |
-|---:|---|---:|---:|---:|---:|---:|---:|
-| 10,000 | Spatial · familiar | — | — | — | — | — | — |
-| 10,000 | Spatial · held out | — | — | — | — | — | — |
-| 10,000 | Goal · reserved episodes | — | — | — | — | — | — |
-| 20,000 | Spatial · familiar | — | — | — | — | — | — |
-| 20,000 | Spatial · held out | — | — | — | — | — | — |
-| 20,000 | Goal · reserved episodes | — | — | — | — | — | — |
-| 30,000 | Spatial · familiar | — | — | — | — | — | — |
-| 30,000 | Spatial · held out | — | — | — | — | — | — |
-| 30,000 | Goal · reserved episodes | — | — | — | — | — | — |
-| 40,000 | Spatial · familiar | — | — | — | — | — | — |
-| 40,000 | Spatial · held out | — | — | — | — | — | — |
-| 40,000 | Goal · reserved episodes | — | — | — | — | — | — |
-| 50,000 | Spatial · familiar | — | — | — | — | — | — |
-| 50,000 | Spatial · held out | — | — | — | — | — | — |
-| 50,000 | Goal · reserved episodes | — | — | — | — | — | — |
+[Configuration](results/predictor/config.json) · [Data split](results/predictor/split.json) · [Metrics](results/predictor/metrics.json) · [250 trial records](results/predictor/rollouts.csv) · [Checkpoint hashes](results/predictor/SHA256SUMS)
+
+### Prompt robustness on new starts
+
+The 40,000-step checkpoint completed **30/40** familiar trials with the original wording. On the exact same starts it completed **8/40** with shorter instructions and **9/40** with the destination first. These are 50 new starts with three paired attempts each. The model ran locally on MPS with the same noise seed and initial RGB hash within every triple.
+
+| Prompt | Familiar | Held out | All starts |
+|---|---:|---:|---:|
+| Original | 30/40 (75%) | 0/10 | 30/50 (60%) |
+| Short paraphrase | 8/40 (20%) | 0/10 | 8/50 (16%) |
+| Destination first | 9/40 (22.5%) | 0/10 | 9/50 (18%) |
+
+Only **4/40** familiar starts succeeded under all three prompts. On **19/40**, only the original succeeded. For example, the bowl beside the cookie box went from 4/5 to 0/5 with either rewrite, while the bowl on top of that box scored 4/5, 5/5 and 3/5. The policy is sensitive to wording. This test cannot identify which module causes the sensitivity.
+
+[Prompt texts](benchmark/prompts.json) · [150 paired attempts](results/predictor/prompts.jsonl) · [Per-task results and protocol](benchmark/README.md#prompt-robustness)
 
 ### Final evaluation
 
-Use 50 rollouts per task for a standard suite comparison. Report the task list, checkpoint, seed count and episode limits. Only report the four-suite average after evaluating all four complete suites under the same protocol. Keep any task-exclusion experiment in a separate table.
+The separate [full Spatial run](benchmark/README.md#full-spatial-training-and-evaluation) trains on all 432 demonstrations. Its evaluation uses 10 tasks × 50 official starts × 3 evaluation seeds. Dashes indicate pending or unmeasured results. The development and prompt tests above use different cohorts.
 
 | LIBERO suite | Tasks | Seed(s) | Successes / trials | Success rate |
 |---|---:|---|---:|---:|
@@ -69,7 +75,7 @@ Reserve one clip per row. Show the exact instruction in the video. [Clip filenam
 One frozen Qwen2.5-0.5B-Instruct prefill supplies the even-numbered layers 2 through 24. The 12 V-JEPA 2.1 ViT-B/16 blocks each read their corresponding text K/V pair. Four 160 × 160 images form two temporal pairs of 100 patches each.
 
 $$
-[Q_j,K_j,V_j] = \mathrm{QKV}_{0,j}(U_j) + \frac{16}{8}U_j A_j B_j,\qquad U_j=\mathrm{LN}(X_{j-1})
+[Q_j,K_j,V_j] = \mathrm{QKV}_{0,j}(U_j) + \frac{32}{16}U_j A_j B_j,\qquad U_j=\mathrm{LN}(X_{j-1})
 $$
 
 $$
@@ -97,7 +103,7 @@ $$
 
 ### 3. Generate the action chunk
 
-Both [Action DiT](rei_wam/action.py) blocks use width 160, AdaLN conditioned on flow time, five self-attention heads and twelve visual cross-attention heads. In self-attention, eight action queries read four state tokens and all eight actions. The four state tokens are read-only.
+Both [Action DiT](rei_wam/action.py) blocks use width 256, AdaLN conditioned on flow time, eight self-attention heads and twelve visual cross-attention heads. In self-attention, eight action queries read four state tokens and all eight actions. The four state tokens are read-only.
 
 In cross-attention, each head reads a 64-channel slice of the trajectory directly as both visual keys and values. The observed and predicted tokens share **one softmax** with the valid text tokens.
 
@@ -131,14 +137,14 @@ $$
 | Component | Trainable parameters |
 |---|---:|
 | Frozen Qwen and V-JEPA base weights | 0 |
-| QKV LoRA in 12 video blocks, rank 8 and alpha 16 | 294,912 |
+| QKV LoRA in 12 video blocks, rank 16 and alpha 32 | 589,824 |
 | Two-block Predictor including the state projection | 5,328,768 |
-| Action DiT including state history | 1,406,407 |
-| **Total** | **7,030,087** |
+| Action DiT including state history | 3,110,407 |
+| **Total** | **9,028,999** |
 
 ## Run the model
 
-This repository provides the model, a single training update on prepared batches and the sampler. Dataset preparation, the outer training loop and simulator rollouts run separately.
+The model package contains the policy, a training update and the sampler. See the [benchmark guide](benchmark/README.md) for the Spatial evaluation protocol.
 
 ```bash
 python -m unittest discover -s tests -v

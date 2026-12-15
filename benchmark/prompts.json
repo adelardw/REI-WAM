@@ -1,0 +1,52 @@
+[
+  {
+    "original": "pick up the black bowl next to the cookie box and place it on the plate",
+    "short": "move the black bowl beside the cookie box onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position beside the cookie box"
+  },
+  {
+    "original": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+    "short": "move the black bowl inside the top drawer of the wooden cabinet onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position inside the top drawer of the wooden cabinet"
+  },
+  {
+    "original": "pick up the black bowl on the ramekin and place it on the plate",
+    "short": "move the black bowl on top of the ramekin onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position on top of the ramekin"
+  },
+  {
+    "original": "pick up the black bowl on the stove and place it on the plate",
+    "short": "move the black bowl on the stove onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position on the stove"
+  },
+  {
+    "original": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+    "short": "move the black bowl between the plate and the ramekin onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position between the plate and the ramekin"
+  },
+  {
+    "original": "pick up the black bowl on the cookie box and place it on the plate",
+    "short": "move the black bowl on top of the cookie box onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position on top of the cookie box"
+  },
+  {
+    "original": "pick up the black bowl next to the plate and place it on the plate",
+    "short": "move the black bowl beside the plate onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position beside the plate"
+  },
+  {
+    "original": "pick up the black bowl next to the ramekin and place it on the plate",
+    "short": "move the black bowl beside the ramekin onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position beside the ramekin"
+  },
+  {
+    "original": "pick up the black bowl from table center and place it on the plate",
+    "short": "move the black bowl in the middle of the table onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position in the middle of the table"
+  },
+  {
+    "original": "pick up the black bowl on the wooden cabinet and place it on the plate",
+    "short": "move the black bowl on top of the wooden cabinet onto the plate",
+    "reordered": "place the black bowl on the plate after picking it up from its position on top of the wooden cabinet"
+  }
+]

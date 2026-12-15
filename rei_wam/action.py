@@ -50,7 +50,7 @@ class ActionBlock(nn.Module):
         self.before_self = AdaLN(width)
         self.before_cross = AdaLN(width)
         self.before_ff = AdaLN(width)
-        self.self_attn = nn.MultiheadAttention(width, 5, batch_first=True)
+        self.self_attn = nn.MultiheadAttention(width, 8, batch_first=True)
         self.cross = SplitZAttention(width, local)
         self.ff = nn.Sequential(nn.Linear(width, 3 * width), nn.GELU(), nn.Linear(3 * width, width))
 
@@ -64,7 +64,7 @@ class ActionBlock(nn.Module):
 
 
 class ActionDiT(nn.Module):
-    def __init__(self, width=160):
+    def __init__(self, width=256):
         super().__init__()
         self.state_proj = nn.Linear(8, width)
         self.state_pos = nn.Parameter(torch.randn(1, 4, width) * 0.02)

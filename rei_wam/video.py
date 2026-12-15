@@ -36,7 +36,7 @@ def rotate(x, rotation):
 
 
 class QKVLoRA(nn.Module):
-    def __init__(self, base, rank=8, alpha=16):
+    def __init__(self, base, rank=16, alpha=32):
         super().__init__()
         self.base = base.requires_grad_(False)
         self.down = nn.Linear(base.in_features, rank, bias=False)

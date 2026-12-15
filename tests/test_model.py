@@ -54,7 +54,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_action_visibility_and_gradient(self):
         dit = ActionDiT()
-        self.assertEqual(sum(p.numel() for p in dit.parameters()), 1_406_407)
+        self.assertEqual(sum(p.numel() for p in dit.parameters()), 3_110_407)
         local, global_block = dit.blocks
         for i, mask in enumerate(local.cross.visible):
             self.assertEqual(mask.sum(), 300)
@@ -84,11 +84,11 @@ class PolicyTests(unittest.TestCase):
         for block, count in zip(dit.blocks, (300, 600)):
             with torch.no_grad():
                 block.cross.q_proj.weight.zero_()
-                block.cross.out_proj.weight.copy_(torch.eye(160, 768))
+                block.cross.out_proj.weight.copy_(torch.eye(256, 768))
             z = torch.ones(1, 12, 600, 64)
             z[:, :, :200] *= 2
             tk = torch.zeros(1, 12, 2, 64)
-            out = block.cross(torch.zeros(1, 8, 160), z, (tk, tk, self.mask))
+            out = block.cross(torch.zeros(1, 8, 256), z, (tk, tk, self.mask))
             torch.testing.assert_close(
                 out, torch.full_like(out, (count + 200) / (count + 1))
             )
