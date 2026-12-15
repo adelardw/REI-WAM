@@ -29,7 +29,7 @@ def future_targets(encoder, future_rgb):
     return z.half().float()  # Match the training cache.
 
 
-class ReiWAM(nn.Module):
+class ConditionedVideo(nn.Module):
     def __init__(self, encoder):
         super().__init__()
         if len(encoder.blocks) != 12:
@@ -39,8 +39,6 @@ class ReiWAM(nn.Module):
         self.video_mod_embed = encoder.video_mod_embed
         self.blocks = nn.ModuleList(VideoBlock(block) for block in encoder.blocks)
         self.norm = encoder.norms_block[-1]
-        self.action = ActionDiT()
-        self.predictor = Predictor()
 
         cos, sin = rotary_grid(encoder.blocks[0].attn)
         self.register_buffer("video_cos", cos, persistent=False)
@@ -65,10 +63,7 @@ class ReiWAM(nn.Module):
         x = self.patch_embed(pixels(rgb)) + self.video_mod_embed
         return x.half().float()  # Match the training cache.
 
-    def trajectory(self, observed, prefix, states):
-        """Return text-conditioned observations and the predicted four-map future."""
-        if states.shape != (len(observed), 4, 8):
-            raise ValueError("Expected normalized robot history [B,4,8]")
+    def encode(self, observed, prefix):
         kv, mask = prefix
         batch = len(observed)
         if observed.shape != (batch, 200, 768):
@@ -85,17 +80,41 @@ class ReiWAM(nn.Module):
                 x = checkpoint(block, x, kv[:, i], mask, rotation, use_reentrant=False)
             else:
                 x = block(x, kv[:, i], mask, rotation)
-        obs = self.norm(x)
-        return obs, self.predictor(obs, states)
-
-    def prepare(self, observed, prefix, states):
-        obs, future = self.trajectory(observed, prefix, states)
-        return future, self.action.context(obs, future, prefix, states)
+        return self.norm(x)
 
     @staticmethod
     def apply_noise(actions, noise, tau):
         noisy = noise.lerp(actions, tau.reshape(-1, 1, 1))
         return noisy, actions - noise
+
+    def learned_state(self):
+        return {k: p.detach().cpu() for k, p in self.named_parameters() if p.requires_grad}
+
+    def restore(self, weights):
+        expected = {k for k, p in self.named_parameters() if p.requires_grad}
+        if expected != weights.keys():
+            raise ValueError("Expected the complete set of REI-WAM trainable parameters")
+        self.load_state_dict(weights, strict=False)
+
+
+class ReiWAM(ConditionedVideo):
+    """Original policy for historical checkpoints and benchmark scripts."""
+
+    def __init__(self, encoder):
+        super().__init__(encoder)
+        self.action = ActionDiT()
+        self.predictor = Predictor()
+
+    def trajectory(self, observed, prefix, states):
+        """Return text-conditioned observations and the predicted four-map future."""
+        if states.shape != (len(observed), 4, 8):
+            raise ValueError("Expected normalized robot history [B,4,8]")
+        obs = self.encode(observed, prefix)
+        return obs, self.predictor(obs, states)
+
+    def prepare(self, observed, prefix, states):
+        obs, future = self.trajectory(observed, prefix, states)
+        return future, self.action.context(obs, future, prefix, states)
 
     def predict_velocity(self, noisy, tau, context):
         return self.action(noisy, tau, context)
@@ -126,12 +145,3 @@ class ReiWAM(nn.Module):
             tau = x.new_full((len(z),), i / steps)
             x = x + self.predict_velocity(x, tau, context) / steps
         return x
-
-    def learned_state(self):
-        return {k: p.detach().cpu() for k, p in self.named_parameters() if p.requires_grad}
-
-    def restore(self, weights):
-        expected = {k for k, p in self.named_parameters() if p.requires_grad}
-        if expected != weights.keys():
-            raise ValueError("Expected the complete set of REI-WAM trainable parameters")
-        self.load_state_dict(weights, strict=False)

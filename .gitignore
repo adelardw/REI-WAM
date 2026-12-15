@@ -7,3 +7,10 @@ __pycache__/
 *.pt
 *.safetensors
 assets/
+
+# Local experiments
+prepared/
+data/
+runs/
+*.rgb
+*.partial

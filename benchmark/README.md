@@ -46,7 +46,7 @@ Among 40 familiar starts, 23 successes became failures under the short prompt an
 
 ### Reproduce the prompt test
 
-Use the [backbone setup](../README.md#load-the-backbones). Install the simulator dependencies from [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO/tree/8f1084e3132a39270c3a13ebe37270a43ece2a01) in a compatible environment. The local evaluation used PyTorch 2.13.0 with MPS, NumPy 1.26.4, robosuite 1.4.1, MuJoCo 3.3.2 and Pillow 12.0.0. Use the same processor for all variants.
+Use the [backbone setup](../HISTORY.md#load-the-backbones). Install the simulator dependencies from [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO/tree/8f1084e3132a39270c3a13ebe37270a43ece2a01) in a compatible environment. The local evaluation used PyTorch 2.13.0 with MPS, NumPy 1.26.4, robosuite 1.4.1, MuJoCo 3.3.2 and Pillow 12.0.0. Use the same processor for all variants.
 
 ```bash
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git assets/libero-sim

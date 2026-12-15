@@ -37,7 +37,7 @@ class Simulator:
         self.tasks = {task.language: task for task in suite.tasks}
         self.make_env = OffScreenRenderEnv
 
-    def scene(self, name):
+    def scene(self, name, wrist=False):
         task = self.tasks[name]
         inputs = self.root / "init_files" / task.problem_folder / task.init_states_file
         with torch.serialization.safe_globals(
@@ -53,7 +53,7 @@ class Simulator:
             bddl_file_name=str(
                 self.root / "bddl_files" / task.problem_folder / task.bddl_file
             ),
-            camera_names=["agentview"],
+            camera_names=["agentview", "robot0_eye_in_hand"] if wrist else ["agentview"],
             camera_heights=256,
             camera_widths=256,
             hard_reset=False,
@@ -62,8 +62,8 @@ class Simulator:
         return env, states
 
 
-def rgb_frame(obs):
-    image = Image.fromarray(obs["agentview_image"][::-1, ::-1])
+def rgb_frame(obs, camera="agentview"):
+    image = Image.fromarray(obs[camera + "_image"][::-1, ::-1])
     return np.asarray(image.resize((160, 160), Image.Resampling.BILINEAR))
 
 

@@ -1,0 +1,16 @@
+-r requirements.txt
+numpy==1.26.4
+pyarrow>=16
+Pillow
+pytest
+robosuite==1.4.1
+mujoco==3.3.2
+opencv-python==4.10.0.84
+bddl==1.0.1
+gym==0.26.2
+easydict
+cloudpickle
+PyYAML
+h5py
+matplotlib
+einops
