@@ -7,6 +7,7 @@ from pathlib import Path
 from .data import HELD, SUITES, VIEWS, cache_key, digest, storage
 from .prepare import fetch, prompts
 
+PARENT_SHA = "dba07fd855221ed0f2acfe8a0a7cca216b90cbc3defcfacca24ad6bcdce360b4"
 VIDEO_SHA = "e89509a1d64dbd117b17d5c32a1d0b1892d3698d75249e4a001cb490ca7e4017"
 
 
@@ -16,13 +17,29 @@ def write_json(path, value):
     tmp.replace(path)
 
 
-def input_hash(root, prepared, assets):
+def input_hash(root, prepared, assets, multiscale=False):
     fetch(root, False)
     if digest(assets / "vision/model.safetensors") != VIDEO_SHA:
         raise ValueError("Unexpected V-JEPA weights")
     h = hashlib.sha256(VIDEO_SHA.encode())
     files = [storage(prepared, s, v) for s in (*SUITES, HELD) for v in VIEWS]
-    files.extend(prepared / "text" / cache_key(s) for s in prompts(root))
+    if multiscale:
+        path = assets / "internvl3-1b"
+        files.extend(
+            path / name
+            for name in (
+                "config.json",
+                "model.safetensors",
+                "tokenizer.json",
+                "tokenizer_config.json",
+                "chat_template.jinja",
+                "added_tokens.json",
+                "special_tokens_map.json",
+                "preprocessor_config.json",
+            )
+        )
+    else:
+        files.extend(prepared / "text" / cache_key(s) for s in prompts(root))
     for f in files:
         h.update(f.name.encode())
         h.update(digest(f).encode())
@@ -83,7 +100,10 @@ def guard():
     budget = BUDGETS[env["BUDGET"]]
     spec = PROTOCOLS[env["PROTOCOL"]]
     fingerprint = input_hash(
-        Path(env["ROOT"]), Path(env["PREPARED"]), Path(env["ASSETS"])
+        Path(env["ROOT"]),
+        Path(env["PREPARED"]),
+        Path(env["ASSETS"]),
+        bool(budget.transfer_step),
     )
     info = {
         "budget": env["BUDGET"],
@@ -96,6 +116,10 @@ def guard():
         "device": env["DEVICE"],
         "inputs": fingerprint,
     }
+    if budget.transfer_step:
+        if digest(Path(env["PARENT"])) != PARENT_SHA:
+            raise ValueError("Parent weights do not match the published 50k checkpoint")
+        info.update(parent=PARENT_SHA, image_rows=3)
     bind_run(out, json.loads(json.dumps(info)))
     if (out / "config.json").exists():
         config = json.loads((out / "config.json").read_text())

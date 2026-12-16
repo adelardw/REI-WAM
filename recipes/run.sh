@@ -14,8 +14,13 @@ export PYTHONUNBUFFERED=1 BUDGET="$budget" PROTOCOL="$protocol" DEVICE="$device"
 common=(--root "$ROOT" --prepared "$PREPARED" --assets "$ASSETS" --run "$OUT" --device "$device")
 train=(--budget "$budget" --micro "${MICRO:-4}")
 if [[ $budget == oft ]]; then train+=(--suite "${SUITE:?select one LIBERO suite}"); fi
+first=10000
+if [[ $budget == multiscale ]]; then
+    train+=(--parent "${PARENT:?50k dual-camera checkpoint}")
+    first=60000
+fi
 last=$(python -m recipes.integrity)
-for ((step=10000;step<last+10000;step+=10000)); do
+for ((step=first;step<last+10000;step+=10000)); do
     n=$((step<last ? step : last))
     if [[ ! -s "$OUT/validation-$n.json" ]]; then
         python -m recipes.train "${common[@]}" "${train[@]}" --until "$n"

@@ -1,4 +1,4 @@
-"""One deterministic, restartable training stream. Never loads earlier policy weights."""
+"""One deterministic, restartable training stream. Only the multiscale recipe imports a parent checkpoint."""
 
 import argparse
 import json
@@ -14,9 +14,9 @@ from rei_wam import ForecastPolicy
 from rei_wam.backbones import load_video
 from rei_wam.training import optimizer_for
 
-from .batches import Windows
+from .batches import Windows, far_targets
 from .data import REVISION, SUITES, digest
-from .integrity import write_json
+from .integrity import PARENT_SHA, write_json
 from .protocol import BUDGETS
 
 
@@ -60,6 +60,9 @@ def compute(model, encoder, data, budget, step, micro, weight, probe=0, shuffle=
     gen = torch.Generator().manual_seed(1912 + step + probe * 1000000)
     noise = torch.randn(budget.batch, 8, 7, generator=gen, device="cpu").to(data.device)
     tau = draw_time(budget, gen).to(data.device)
+    pictures = None
+    if budget.transfer_step:
+        pictures = data.plan(rows, noise, tau, step + probe * 1000000)
     nclean = max(2, round(budget.batch / 12))
     totals = torch.zeros(3, device=data.device)
     if probe:
@@ -69,7 +72,7 @@ def compute(model, encoder, data, budget, step, micro, weight, probe=0, shuffle=
         sub = slice(start, start + micro)
         clean = min(micro, max(0, nclean - start))
         with mixed(data.device):
-            batch = data.get(rows[sub], encoder)
+            batch = data.get(rows[sub], encoder, pictures=pictures, offset=start)
             fm, vis = model(**batch, noise=noise[sub], tau=tau[sub], clean=clean)
         a = fm.sum() / budget.batch
         z = vis.sum(dim=0) / (budget.batch + nclean)
@@ -122,7 +125,7 @@ def calibrate(model, encoder, data, opt, budget, micro):
 
 
 @torch.no_grad()
-def validate(model, encoder, data, micro, weight):
+def validate(model, encoder, data, micro, weight, far_labels=None):
     """Fixed common noise. Separate closed-end visual check from the five Euler times."""
     model.eval()
     n = len(data.ids)
@@ -130,12 +133,24 @@ def validate(model, encoder, data, micro, weight):
         data.device
     )
     sums = torch.zeros(6, 3, dtype=torch.float64)
+    distant = torch.zeros(3, dtype=torch.float64)
     for start in range(0, n, micro):
         ids = np.arange(start, min(start + micro, n))
         with mixed(data.device):
             batch = data.get(ids, encoder, validation=True)
             states = batch["states"]
             h = model.prepare(batch["frames"], batch["prefix"], states)
+            if far_labels is not None:
+                # Match the first solver call at pure noise. No expert commands.
+                rgb, indices, valid = far_labels
+                frames = torch.as_tensor(
+                    rgb[indices[ids][valid[ids]]], device=data.device
+                )
+                mask = torch.as_tensor(valid[ids], device=data.device)
+                y = far_targets(encoder, frames, mask)
+                _, far = model.predictor(h, noise[ids], states.new_zeros(len(ids)))
+                gap = (far.float() - y).abs().mean((2, 3))
+                distant += gap.masked_fill(~mask, 0).sum(0).cpu()
             for i in range(5):
                 t = states.new_full((len(ids),), i / 5)
                 flow, visual = model.losses(
@@ -157,7 +172,18 @@ def validate(model, encoder, data, micro, weight):
     if not torch.isfinite(means).all():
         raise ValueError("Nonfinite validation")
     model.train()
+    extra = {}
+    if far_labels is not None:
+        counts = torch.as_tensor(far_labels[2].sum(0))
+        if not (counts > 0).all() or not distant.isfinite().all():
+            raise ValueError("Invalid far validation coverage")
+        extra = {
+            "far_mae_tau0": (distant / counts).tolist(),
+            "far_counts": counts.tolist(),
+            "far_gate": float(model.expert.far_gate.tanh()),
+        }
     return {
+        **extra,
         "episodes": n,
         "flow": fm,
         "video_mae": mae,
@@ -175,7 +201,9 @@ def load(args):
     torch.set_num_threads(3)
     sys.path.insert(0, str(args.assets.resolve() / "vjepa2"))
     enc = load_video(args.assets / "vision/model.safetensors").to(args.device)
-    model = ForecastPolicy(enc).to(args.device)
+    model = ForecastPolicy(
+        enc, multiscale=getattr(args, "budget", None) == "multiscale"
+    ).to(args.device)
     return enc, model
 
 
@@ -191,9 +219,19 @@ def train(args):
     for group in opt.param_groups:
         group["betas"] = (0.9, budget.beta2)
         group["weight_decay"] = budget.decay
-    data = Windows(args.root, args.prepared, suites, args.device)
+    reader = None
+    if budget.transfer_step:
+        from rei_wam.internvl import WEIGHTS, InstructionReader
+
+        path = args.assets / "internvl3-1b"
+        if digest(path / "model.safetensors") != WEIGHTS:
+            raise ValueError("Unexpected InternVL weights")
+        if args.parent is None or digest(args.parent) != PARENT_SHA:
+            raise ValueError("Expected the pinned 50k dual-camera parent")
+        reader = InstructionReader(path, args.device)
+    data = Windows(args.root, args.prepared, suites, args.device, reader)
     config = dict(
-        architecture="forecast-dual",
+        architecture="forecast-multiscale" if budget.transfer_step else "forecast-dual",
         recipe=digest(args.run / "recipe.json")
         if (args.run / "recipe.json").exists()
         else None,
@@ -208,6 +246,10 @@ def train(args):
         schedule=asdict(budget),
         **data.stats,
     )
+    if budget.transfer_step:
+        config.update(
+            parent=PARENT_SHA, vlm=WEIGHTS, image_rows=3, pair_count=len(data.pairs)
+        )
     args.run.mkdir(parents=True, exist_ok=True)
     config_path = args.run / "config.json"
     if config_path.exists() and json.loads(config_path.read_text()) != config:
@@ -224,7 +266,13 @@ def train(args):
         opt.load_state_dict(state["optimizer"])
         start, weight = state["step"], state["weight"]
         del state
-    if start > args.until:
+    elif budget.transfer_step:
+        weights = torch.load(args.parent, map_location="cpu", weights_only=True)
+        if "expert.far_gate" in weights:
+            raise ValueError("Unexpected multiscale parent")
+        model.restore({**weights, "expert.far_gate": torch.zeros(())})
+        start, weight = budget.transfer_step, 11.101537400070404
+    if start > args.until or args.until <= budget.transfer_step:
         raise ValueError("Cannot rewind latest checkpoint")
     model.train()
     enc.eval()
@@ -232,7 +280,9 @@ def train(args):
     weights = args.run / f"model-{args.until}.pt"
     for step in range(start + 1, args.until + 1):
         torch.manual_seed(step + 1912)
-        for group, lr in zip(opt.param_groups, budget.rates(step)):
+        for group, lr in zip(
+            opt.param_groups, budget.rates(step - budget.transfer_step)
+        ):
             group["lr"] = lr
         opt.zero_grad(set_to_none=True)
         totals = compute(
@@ -266,9 +316,17 @@ def train(args):
                 ),
                 flush=True,
             )
-        if step == max(300, budget.warmup):
+        if budget.transfer_step and step == start + 1 and args.device == "cuda":
+            peak = torch.cuda.max_memory_reserved() / 2**30
+            print(json.dumps({"event": "memory", "reserved_gib": peak}), flush=True)
+            if peak > 22:
+                raise RuntimeError("Reduce microbatch before proceeding on this GPU")
+        if step == budget.transfer_step + max(300, budget.warmup):
             weight = calibrate(model, enc, data, opt, budget, args.micro)
-        if step % 250 == 0 or step in (max(300, budget.warmup), args.until):
+        if step % 250 == 0 or step in (
+            budget.transfer_step + max(300, budget.warmup),
+            args.until,
+        ):
             save(
                 path,
                 {
@@ -286,7 +344,14 @@ def train(args):
             step=args.until,
             sha256=digest(weights),
             config=digest(config_path),
-            **validate(model, enc, data, args.micro, weight),
+            **validate(
+                model,
+                enc,
+                data,
+                args.micro,
+                weight,
+                data.validation_far(args.run) if budget.transfer_step else None,
+            ),
         )
         print(json.dumps(report), flush=True)
         write_json(args.run / f"validation-{args.until}.json", report)
@@ -297,6 +362,7 @@ def main():
     for arg in ("assets", "prepared", "root", "run"):
         p.add_argument("--" + arg, type=Path, required=True)
     p.add_argument("--budget", choices=BUDGETS, default="rei")
+    p.add_argument("--parent", type=Path)
     p.add_argument("--suite", choices=SUITES)
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     p.add_argument("--micro", type=int, default=4)

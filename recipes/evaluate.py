@@ -135,7 +135,9 @@ def report(rows, expected):
 @torch.inference_mode()
 def evaluate(args):
     config = json.loads((args.run / "config.json").read_text())
-    if config["architecture"] != "forecast-dual":
+    args.budget = config["budget"]
+    multi = args.budget == "multiscale"
+    if config["architecture"] != ("forecast-multiscale" if multi else "forecast-dual"):
         raise ValueError("Expected new two-camera policy")
     spec = PROTOCOLS[args.protocol]
     suites = config["suites"]
@@ -181,7 +183,15 @@ def evaluate(args):
         )
     expected = {key(r): r for r in schedule}
     texts = list(dict.fromkeys(r["prompt"] for r in schedule))
-    kv, mask = memory(args.prepared / "text", texts, args.device)
+    if multi:
+        from rei_wam.internvl import WEIGHTS, InstructionReader
+
+        path = args.assets / "internvl3-1b"
+        if config["vlm"] != WEIGHTS or digest(path / "model.safetensors") != WEIGHTS:
+            raise ValueError("Wrong language backbone")
+        kv, mask = InstructionReader(path, args.device).prefill(texts)
+    else:
+        kv, mask = memory(args.prepared / "text", texts, args.device)
     prefixes = {t: (kv[i : i + 1], mask[i : i + 1]) for i, t in enumerate(texts)}
     rows = read_trials(output)
     done = check(rows, expected)
