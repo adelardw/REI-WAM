@@ -1,0 +1,43 @@
+--- a/rei_wam/action.py
++++ b/rei_wam/action.py
+@@ -52,3 +52,3 @@
+         self.before_ff = AdaLN(width)
+-        self.self_attn = nn.MultiheadAttention(width, 5, batch_first=True)
++        self.self_attn = nn.MultiheadAttention(width, 8, batch_first=True)
+         self.cross = SplitZAttention(width, local)
+@@ -66,3 +66,3 @@
+ class ActionDiT(nn.Module):
+-    def __init__(self, width=160):
++    def __init__(self, width=256):
+         super().__init__()
+--- a/rei_wam/video.py
++++ b/rei_wam/video.py
+@@ -38,3 +38,3 @@
+ class QKVLoRA(nn.Module):
+-    def __init__(self, base, rank=8, alpha=16):
++    def __init__(self, base, rank=16, alpha=32):
+         super().__init__()
+--- a/tests/test_model.py
++++ b/tests/test_model.py
+@@ -44,3 +44,3 @@
+         dit = ActionDiT()
+-        self.assertEqual(sum(p.numel() for p in dit.parameters()), 1_406_407)
++        self.assertEqual(sum(p.numel() for p in dit.parameters()), 3_110_407)
+         local, global_block = dit.blocks
+@@ -74,3 +74,3 @@
+                 block.cross.q_proj.weight.zero_()
+-                block.cross.out_proj.weight.copy_(torch.eye(160, 768))
++                block.cross.out_proj.weight.copy_(torch.eye(256, 768))
+             z = torch.ones(1, 12, 600, 64)
+@@ -78,3 +78,3 @@
+             tk = torch.zeros(1, 12, 2, 64)
+-            out = block.cross(torch.zeros(1, 8, 160), z, (tk, tk, self.mask))
++            out = block.cross(torch.zeros(1, 8, 256), z, (tk, tk, self.mask))
+             torch.testing.assert_close(
+--- a/tests/test_policy.py
++++ b/tests/test_policy.py
+@@ -46,3 +46,3 @@
+         params = [p for p in m.parameters() if p.requires_grad]
+-        self.assertEqual(sum(p.numel() for p in params), 1_702_087)
++        self.assertEqual(sum(p.numel() for p in params), 3_700_999)
+         opt = optimizer_for(m)

@@ -1,0 +1,72 @@
+[
+  {
+    "step": 10000,
+    "loss": 0.5818429961800575,
+    "video_mae": 0.15577091868309415,
+    "flow_mse": 0.42607207705869393,
+    "familiar": {
+      "trials": 40,
+      "success_rate": 0.35
+    },
+    "held_out": {
+      "trials": 10,
+      "success_rate": 0.0
+    }
+  },
+  {
+    "step": 20000,
+    "loss": 0.536461192457115,
+    "video_mae": 0.15170775792177985,
+    "flow_mse": 0.38475343672668233,
+    "familiar": {
+      "trials": 40,
+      "success_rate": 0.55
+    },
+    "held_out": {
+      "trials": 10,
+      "success_rate": 0.0
+    }
+  },
+  {
+    "step": 30000,
+    "loss": 0.5322435686693472,
+    "video_mae": 0.15006601832368793,
+    "flow_mse": 0.38217755122219815,
+    "familiar": {
+      "trials": 40,
+      "success_rate": 0.675
+    },
+    "held_out": {
+      "trials": 10,
+      "success_rate": 0.0
+    }
+  },
+  {
+    "step": 40000,
+    "loss": 0.5343494099729201,
+    "video_mae": 0.14944072571747444,
+    "flow_mse": 0.38490868469371514,
+    "familiar": {
+      "trials": 40,
+      "success_rate": 0.875
+    },
+    "held_out": {
+      "trials": 10,
+      "success_rate": 0.0
+    }
+  },
+  {
+    "step": 50000,
+    "loss": 0.5540777059162364,
+    "video_mae": 0.14913169579470859,
+    "flow_mse": 0.4049460094641237,
+    "familiar": {
+      "trials": 40,
+      "success_rate": 0.8
+    },
+    "held_out": {
+      "trials": 10,
+      "success_rate": 0.0
+    }
+  }
+]

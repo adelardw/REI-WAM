@@ -19,7 +19,7 @@
 </defs>
 <g font-family="Arial, Helvetica, sans-serif">
 <text x="62" y="68" font-size="34" font-weight="700" fill="#172a3d" text-anchor="start">REI-WAM</text>
-<text x="1016" y="66" font-size="18" font-weight="400" fill="#546779" text-anchor="end">Integrated forecast   /   1.70M trainable parameters</text>
+<text x="1016" y="66" font-size="18" font-weight="400" fill="#546779" text-anchor="end">Integrated forecast   /   3.70M trainable parameters</text>
 <path stroke="#dbe4ea" d="M62 91H1016"/>
 <text x="397" y="132" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">4 RGB frames   ·   160 × 160</text>
 <rect x="299" y="149" width="40" height="40" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
@@ -54,7 +54,7 @@
 <path d="M397 300V340" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
 <rect x="127" y="341" width="540" height="116" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>
 <text x="397" y="373" font-size="21" font-weight="600" fill="#192635" text-anchor="middle">V-JEPA 2.1 ViT-B/16   ·   12 blocks</text>
-<text x="397" y="405" font-size="19" font-weight="600" fill="#b75517" text-anchor="middle">Masked Joined Attention   ·   QKV LoRA r8</text>
+<text x="397" y="405" font-size="19" font-weight="600" fill="#b75517" text-anchor="middle">Masked Joined Attention   ·   QKV LoRA r16</text>
 <text x="397" y="434" font-size="17" font-weight="400" fill="#526679" text-anchor="middle">Only future queries can read future positions</text>
 <path d="M743 334V402H668" stroke="#2c58af" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#t)"/>
 <path d="M243 457V501" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
@@ -91,10 +91,10 @@
 <path d="M713 702H687V792H564V818" stroke="#137856" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#a)"/>
 <path d="M127 710H84V975H126" stroke="#b75517" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#v)"/>
 <rect x="127" y="819" width="540" height="83" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
-<text x="397" y="857.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Action DiT 1   ·   width 160</text>
+<text x="397" y="857.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Action DiT 1   ·   width 256</text>
 <text x="397" y="882.5" font-size="16" font-weight="400" fill="#137856" text-anchor="middle">Text + both observed maps + one paired future map</text>
 <rect x="127" y="937" width="540" height="83" rx="10" stroke-width="1.4" fill="#effaf5" stroke="#59b48d"/>
-<text x="397" y="975.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Action DiT 2   ·   width 160</text>
+<text x="397" y="975.5" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">Action DiT 2   ·   width 256</text>
 <text x="397" y="1000.5" font-size="16" font-weight="400" fill="#137856" text-anchor="middle">Text + both observed maps + all four future maps</text>
 <path d="M397 902V936" stroke="#137856" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#a)"/>
 <path d="M973 299H1011V844H668" stroke="#2c58af" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#t)"/>
