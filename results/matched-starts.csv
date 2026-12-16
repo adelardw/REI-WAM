@@ -1,0 +1,11 @@
+step,split,pairs,both,without_only,with_only,neither,mcnemar_exact
+10000,familiar,40,7,7,11,15,0.480682373046875
+10000,held_out,10,0,0,0,10,1.0
+20000,familiar,40,15,7,7,11,1.0
+20000,held_out,10,0,0,0,10,1.0
+30000,familiar,40,17,10,8,5,0.8145294189453125
+30000,held_out,10,0,0,0,10,1.0
+40000,familiar,40,31,4,1,4,0.375
+40000,held_out,10,0,0,0,10,1.0
+50000,familiar,40,27,5,5,3,1.0
+50000,held_out,10,0,0,0,10,1.0

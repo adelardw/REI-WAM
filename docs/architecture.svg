@@ -19,7 +19,7 @@
 </defs>
 <g font-family="Arial, Helvetica, sans-serif">
 <text x="62" y="68" font-size="34" font-weight="700" fill="#172a3d" text-anchor="start">REI-WAM</text>
-<text x="1016" y="66" font-size="18" font-weight="400" fill="#546779" text-anchor="end">Separate Predictor   /   7.03M trainable parameters</text>
+<text x="1016" y="66" font-size="18" font-weight="400" fill="#546779" text-anchor="end">Separate Predictor   /   9.03M trainable parameters</text>
 <path stroke="#dbe4ea" d="M62 91H1016"/>
 <text x="397" y="132" font-size="20" font-weight="600" fill="#192635" text-anchor="middle">4 RGB frames   ·   160 × 160</text>
 <rect x="299" y="149" width="40" height="40" rx="10" stroke-width="1.4" fill="#fff6ed" stroke="#e88b4c"/>

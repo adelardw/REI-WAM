@@ -1,34 +1,114 @@
 # REI-WAM
 
-**With a separate Predictor** · 9,028,999 trainable parameters · [Training results](#training-results) · [Rollout videos](#rollout-videos) · [Run the model](#run-the-model)
+**With a separate Predictor** · 9,028,999 trainable parameters · [Training results](#training-results) · [Architecture](#architecture) · [Rollout videos](#rollout-videos) · [Run the model](#run-the-model)
 
 REI-WAM predicts how a scene will change over eight frames, then generates eight robot commands. The policy sees four RGB frames, four robot states and a language instruction. It executes the first four commands before observing the scene again.
 
 The `with-predictor` branch runs V-JEPA on 200 observed tokens. A separate two-block decoder predicts 400 future features from the scene and robot state history.
 
-![REI-WAM architecture showing the visual trajectory, text memory and state inputs to both action blocks](docs/architecture.svg)
-
 ## Training results
 
-**LIBERO-Spatial development rollouts · 40,000 updates.** REI-WAM completed **32 of 40** trials on familiar tasks and **0 of 10** on held-out tasks. At 50,000 updates both totals stayed the same, with four familiar trials changing outcome. We selected 40,000 for the language probe because it had the lower validation loss at the tied success rate.
+**LIBERO-Spatial · 50,000 updates per model.** Both models completed **32/40 familiar trials (80%)** at the final checkpoint. The highest observed score was **35/40 (87.5%)** without a separate Predictor at 40,000 updates. Neither model completed a held-out task at any checkpoint.
 
-| Updates | Validation loss ↓ | Flow MSE ↓ | Video MAE ↓ | Familiar ↑ | Held out ↑ |
-|---:|---:|---:|---:|---:|---:|
-| 10,000 | 0.5749 | 0.4264 | 0.1485 | 18/40 (45%) | 0/10 |
-| 20,000 | 0.5331 | 0.3903 | 0.1428 | 22/40 (55%) | 0/10 |
-| 30,000 | 0.5405 | 0.3987 | 0.1418 | 25/40 (62.5%) | 0/10 |
-| 40,000 | 0.5649 | 0.4234 | 0.1415 | **32/40 (80%)** | 0/10 |
-| 50,000 | 0.6091 | 0.4678 | 0.1413 | **32/40 (80%)** | 0/10 |
+| Updates | With Predictor · familiar | Without Predictor · familiar | With · held out | Without · held out |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 18/40 (45%) | 14/40 (35%) | 0/10 (0%) | 0/10 (0%) |
+| 20,000 | 22/40 (55%) | 22/40 (55%) | 0/10 (0%) | 0/10 (0%) |
+| 30,000 | 25/40 (62.5%) | 27/40 (67.5%) | 0/10 (0%) | 0/10 (0%) |
+| 40,000 | **32/40 (80%)** | **35/40 (87.5%)** | 0/10 (0%) | 0/10 (0%) |
+| 50,000 | **32/40 (80%)** | 32/40 (80%) | 0/10 (0%) | 0/10 (0%) |
 
-- Training used 319 Spatial and 343 Goal episodes from [LIBERO LeRobot v3](https://huggingface.co/datasets/nvidia/LIBERO_LeRobot_v3/tree/e5907374380b8f96511957e6ba5582be52a1e179). The loss covers 272 fixed windows from 68 separate episodes across both suites. Noise and flow times are fixed.
-- Rollouts used five fresh simulator resets per Spatial task, 10 settling steps and up to 220 policy steps. We matched all initial image hashes across checkpoints. The two withheld tasks involve the bowl on the stove and the bowl at the center of the table. These are repeated development checks on the same starts.
-- The [historical run](docs/archive/NOTICE.md) used a different policy and evaluation design. Its score cannot isolate the effect of the Predictor. The [full Spatial protocol](benchmark/README.md) is a separate experiment.
+Each checkpoint used the same 50 simulator starts. Five starts per task cover eight familiar tasks and two held-out tasks. We matched seeds and initial RGB hashes across all 500 rollouts. Each reset includes 10 settling steps, followed by up to 220 policy steps. Bold marks each model’s best familiar score.
 
-[Configuration](results/predictor/config.json) · [Data split](results/predictor/split.json) · [Metrics](results/predictor/metrics.json) · [250 trial records](results/predictor/rollouts.csv) · [Checkpoint hashes](results/predictor/SHA256SUMS)
+At 40,000 updates, four starts succeeded only without the Predictor and one only with it. At 50,000, each model solved five starts that the other missed. A single training seed and repeated development starts limit what we can conclude about the architectures. A full LIBERO benchmark uses a separate evaluation.
+
+### Validation loss
+
+Validation loss is the sum of action flow MSE and future feature MAE. Both models saw the same 272 fixed validation windows from 68 reserved episodes, with 128 windows from Spatial and 144 from Goal. Noise and flow times were fixed. These losses cover both suites. The rollout scores above cover Spatial only.
+
+| Updates | With · loss | Flow MSE | Video MAE | Without · loss | Flow MSE | Video MAE |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 0.57493 | 0.42639 | 0.14855 | 0.58184 | 0.42607 | 0.15577 |
+| 20,000 | 0.53313 | 0.39031 | 0.14282 | 0.53646 | 0.38475 | 0.15171 |
+| 30,000 | 0.54048 | 0.39867 | 0.14182 | 0.53224 | 0.38218 | 0.15007 |
+| 40,000 | 0.56489 | 0.42341 | 0.14148 | 0.53435 | 0.38491 | 0.14944 |
+| 50,000 | 0.60908 | 0.46779 | 0.14130 | 0.55408 | 0.40495 | 0.14913 |
+
+The lowest validation loss came at 20,000 updates with the Predictor and 30,000 without it. At 40,000 updates the separate Predictor had lower video error, while the integrated model had lower flow error and completed three more familiar trials.
+
+<details>
+<summary>Successes by task at every checkpoint</summary>
+
+Each cell shows **with Predictor · without Predictor**, in successes out of five starts for each model. The instruction asks the robot to move the black bowl from the listed location onto the plate.
+
+| ID | Bowl location | Split | 10k | 20k | 30k | 40k | 50k |
+| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 0 | Beside the cookie box | Familiar | 1 · 4 | 3 · 4 | 3 · 4 | 5 · 5 | 4 · 4 |
+| 1 | In the top drawer | Familiar | 0 · 0 | 1 · 1 | 3 · 3 | 3 · 4 | 4 · 4 |
+| 2 | On the ramekin | Familiar | 3 · 2 | 5 · 4 | 3 · 4 | 3 · 5 | 2 · 4 |
+| 3 | On the stove | Held out | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 |
+| 4 | Between the plate and ramekin | Familiar | 3 · 1 | 2 · 3 | 4 · 3 | 5 · 5 | 5 · 5 |
+| 5 | On the cookie box | Familiar | 3 · 3 | 2 · 3 | 4 · 3 | 5 · 4 | 5 · 4 |
+| 6 | Beside the plate | Familiar | 2 · 1 | 3 · 2 | 2 · 3 | 2 · 3 | 3 · 3 |
+| 7 | Beside the ramekin | Familiar | 5 · 2 | 4 · 2 | 2 · 4 | 5 · 5 | 5 · 4 |
+| 8 | At the center of the table | Held out | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 |
+| 9 | On the wooden cabinet | Familiar | 1 · 1 | 2 · 3 | 4 · 3 | 4 · 4 | 4 · 4 |
+
+</details>
+
+<details>
+<summary>Paired outcomes on the 40 familiar starts</summary>
+
+| Updates | Both succeeded | Only with | Only without | Both failed |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 7 | 11 | 7 | 15 |
+| 20,000 | 15 | 7 | 7 | 11 |
+| 30,000 | 17 | 8 | 10 | 5 |
+| 40,000 | 31 | 1 | 4 | 4 |
+| 50,000 | 27 | 5 | 5 | 3 |
+
+On each of the 10 held-out starts, both models failed at every checkpoint. The [paired counts](results/matched-starts.csv) also include the two-sided exact McNemar test, computed from discordant pairs at each checkpoint. The tests are exploratory.
+
+</details>
+
+<details>
+<summary>Training losses, model size and runtime</summary>
+
+Training used 319 Spatial episodes and 343 Goal episodes from [LIBERO LeRobot v3](https://huggingface.co/datasets/nvidia/LIBERO_LeRobot_v3/tree/e5907374380b8f96511957e6ba5582be52a1e179). Both runs started from the same pretrained backbones, with matching initial weights for the shared trainable layers. They used seed 1912, batch size 24, microbatches of four, LoRA rank 16 with alpha 32, and a two-block Action DiT of width 256 with eight self-attention heads.
+
+These are individual training batches logged at each checkpoint. The validation table averages all 272 reserved windows.
+
+| Updates | With · loss | Flow MSE | Video MAE | Without · loss | Flow MSE | Video MAE |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 0.45703 | 0.31303 | 0.14400 | 0.47984 | 0.32601 | 0.15383 |
+| 20,000 | 0.41639 | 0.27565 | 0.14073 | 0.48152 | 0.32710 | 0.15442 |
+| 30,000 | 0.36005 | 0.22192 | 0.13813 | 0.38797 | 0.23879 | 0.14918 |
+| 40,000 | 0.32815 | 0.19265 | 0.13550 | 0.34578 | 0.19842 | 0.14736 |
+| 50,000 | 0.24955 | 0.11425 | 0.13531 | 0.32091 | 0.17444 | 0.14647 |
+
+| Model | Trainable parameters | Time to step 50,000 | Updates/s | Peak tensor allocation |
+| --- | ---: | ---: | ---: | ---: |
+| With Predictor | 9,028,999 | 7.82 h | 1.78 | 692 MiB |
+| Without Predictor | 3,700,999 | 8.23 h | 1.69 | 622 MiB |
+
+Both runs used one RTX 4090 with FP16 mixed precision. Elapsed time includes the first four validations and ends immediately before the fifth. PyTorch records the peak memory allocated to tensors. Total device memory use can be higher.
+
+</details>
+
+### Run records
+
+| Model | Run settings | Training | Validation | Spatial trials | Weights |
+| --- | --- | --- | --- | --- | --- |
+| With Predictor | [Config](results/predictor/config.json) | [1,003 samples](results/predictor/training.csv) | [5 checkpoints](results/predictor/metrics.json) | [250 rollouts](results/predictor/rollouts.csv) | [SHA-256](results/predictor/SHA256SUMS) |
+| Without Predictor | [Config](results/without-predictor/config.json) | [1,003 samples](results/without-predictor/training.csv) | [5 checkpoints](results/without-predictor/metrics.json) | [250 rollouts](results/without-predictor/rollouts.csv) | [SHA-256](results/without-predictor/SHA256SUMS) |
+
+[Shared episode split](results/predictor/split.json) · [Paired outcomes](results/matched-starts.csv) · [Earlier policy and evaluation](docs/archive/NOTICE.md)
+
+The weight manifests identify the five model checkpoints and the optimizer resume file for each run. The repository contains the measurements and checksums. Model binaries are stored separately.
 
 ### Prompt robustness on new starts
 
-The 40,000-step checkpoint completed **30/40** familiar trials with the original wording. On the exact same starts it completed **8/40** with shorter instructions and **9/40** with the destination first. These are 50 new starts with three paired attempts each. The model ran locally on MPS with the same noise seed and initial RGB hash within every triple.
+We tested reworded instructions only on the **model with a separate Predictor at 40,000 updates**. It matched the 50,000-step familiar score with lower validation loss. The probe used 50 new starts on MPS with the same initial RGB hash and noise seed for each set of three prompts.
 
 | Prompt | Familiar | Held out | All starts |
 |---|---:|---:|---:|
@@ -36,9 +116,9 @@ The 40,000-step checkpoint completed **30/40** familiar trials with the original
 | Short paraphrase | 8/40 (20%) | 0/10 | 8/50 (16%) |
 | Destination first | 9/40 (22.5%) | 0/10 | 9/50 (18%) |
 
-Only **4/40** familiar starts succeeded under all three prompts. On **19/40**, only the original succeeded. For example, the bowl beside the cookie box went from 4/5 to 0/5 with either rewrite, while the bowl on top of that box scored 4/5, 5/5 and 3/5. The policy is sensitive to wording. This test cannot identify which module causes the sensitivity.
+Only **4/40** familiar starts succeeded under all three prompts. On **19/40**, only the original succeeded. For example, the bowl beside the cookie box went from 4/5 to 0/5 with either rewrite, while the bowl on top of that box scored 4/5, 5/5 and 3/5. This test measures sensitivity to wording. It cannot identify which module causes that sensitivity.
 
-[Prompt texts](benchmark/prompts.json) · [150 paired attempts](results/predictor/prompts.jsonl) · [Per-task results and protocol](benchmark/README.md#prompt-robustness)
+[Exact prompts and all 150 attempts](results/predictor/prompts.jsonl) · [Per-task results and protocol](benchmark/README.md#prompt-robustness)
 
 ### Final evaluation
 
@@ -52,12 +132,6 @@ The separate [full Spatial run](benchmark/README.md#full-spatial-training-and-ev
 | Long | — | — | — | — |
 | **Mean** | — | — | — | — |
 
-| Device | Precision | Peak VRAM | Updates/s | Training hours | Decision latency p50 / p95 |
-|---|---|---:|---:|---:|---:|
-| — | — | — | — | — | — |
-
-Measure latency at batch size one over one full decision with a cached instruction, including the visual forecast and all five Euler evaluations.
-
 ## Rollout videos
 
 Reserve one clip per row. Show the exact instruction in the video. [Clip filenames and caption format](docs/videos/README.md).
@@ -69,6 +143,8 @@ Reserve one clip per row. Show the exact instruction in the video. [Clip filenam
 | Failure case | — | — | Pending |
 
 ## Architecture
+
+![REI-WAM architecture showing the visual trajectory, text memory and state inputs to both action blocks](docs/architecture.svg)
 
 ### 1. Observe the scene
 
