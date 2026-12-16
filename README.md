@@ -12,30 +12,7 @@ REI-WAM uses a language instruction, four observations from each of two cameras 
 
 ## Architecture
 
-~~~mermaid
-flowchart TD
-    T["Instruction"] --> Q["Frozen Qwen2.5 0.5B · one prefill"]
-    Q -->|"K/V from layers 2, 4, …, 24"| V
-    A["External camera · 4 frames"] --> V
-    W["Wrist camera · 4 frames"] --> V
-    V["Shared V-JEPA 2.1 ViT-B/16 · 12 blocks<br/>Joined Attention · QKV LoRA rank 16"] -->|"200 tokens per view"| P
-    S["State history · 4 × 8"] --> P
-    P["Predictor · two decoder blocks<br/>400 queries × 384 channels"] -->|"Cached H"| R
-    X["Noisy actions · 8 × 7<br/>Flow time τ"] --> R
-    R["Action prefix attention · residual scaled by τ"] --> Z["Four future maps · 100 × 768 each"]
-    Z -->|"Paired map, then all maps"| D["Action DiT · two blocks"]
-    S --> D
-    X --> D
-    D -->|"Velocity · 8 × 7"| E["Euler update"]
-    E -->|"Repeat until five steps"| X
-    E -->|"Execute five commands"| O["Observe again"]
-    classDef vision fill:#fff4ea,stroke:#da8c4a,color:#172133
-    classDef language fill:#eef3ff,stroke:#6488d1,color:#172133
-    classDef action fill:#eaf8ef,stroke:#51a574,color:#172133
-    class A,W,V,P,R,Z vision
-    class T,Q language
-    class S,X,D,E,O action
-~~~
+![REI-WAM with two camera streams, a shared video encoder and an action-conditioned forecast](docs/architecture.svg)
 
 [Video encoder](rei_wam/video.py) · [Forecast and expert](rei_wam/forecast.py) · [Training loop](recipes/train.py)
 
