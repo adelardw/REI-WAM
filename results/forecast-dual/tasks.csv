@@ -1,0 +1,41 @@
+suite,task,prompt,success,n,errors,success_pct,median_success_steps,limit,demos,windows
+libero_spatial,0,pick up the black bowl between the plate and the ramekin and place it on the plate,42,50,8,84.0,78.5,220,45,4127
+libero_spatial,1,pick up the black bowl next to the ramekin and place it on the plate,36,50,14,72.0,111.5,220,45,5580
+libero_spatial,2,pick up the black bowl from table center and place it on the plate,47,50,3,94.0,97.0,220,46,4975
+libero_spatial,3,pick up the black bowl on the cookie box and place it on the plate,45,50,5,90.0,82.0,220,43,3943
+libero_spatial,4,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,41,50,9,82.0,127.0,220,42,5921
+libero_spatial,5,pick up the black bowl on the ramekin and place it on the plate,37,50,13,74.0,96.0,220,39,4160
+libero_spatial,6,pick up the black bowl next to the cookie box and place it on the plate,47,50,3,94.0,107.0,220,46,5407
+libero_spatial,7,pick up the black bowl on the stove and place it on the plate,8,50,42,16.0,131.0,220,35,4467
+libero_spatial,8,pick up the black bowl next to the plate and place it on the plate,36,50,14,72.0,98.0,220,47,5194
+libero_spatial,9,pick up the black bowl on the wooden cabinet and place it on the plate,36,50,14,72.0,113.0,220,44,5740
+libero_object,0,pick up the alphabet soup and place it in the basket,50,50,0,100.0,135.0,280,44,6515
+libero_object,1,pick up the cream cheese and place it in the basket,48,50,2,96.0,124.0,280,45,6018
+libero_object,2,pick up the salad dressing and place it in the basket,50,50,0,100.0,118.0,280,47,5824
+libero_object,3,pick up the bbq sauce and place it in the basket,41,50,9,82.0,121.0,280,46,6355
+libero_object,4,pick up the ketchup and place it in the basket,48,50,2,96.0,144.0,280,45,6559
+libero_object,5,pick up the tomato sauce and place it in the basket,46,50,4,92.0,127.5,280,42,5761
+libero_object,6,pick up the butter and place it in the basket,48,50,2,96.0,143.0,280,45,6742
+libero_object,7,pick up the milk and place it in the basket,47,50,3,94.0,131.0,280,45,6083
+libero_object,8,pick up the chocolate pudding and place it in the basket,50,50,0,100.0,146.0,280,50,7564
+libero_object,9,pick up the orange juice and place it in the basket,48,50,2,96.0,123.0,280,45,5931
+libero_goal,0,open the middle drawer of the cabinet,29,50,21,58.0,124.0,300,43,5675
+libero_goal,1,put the bowl on the stove,42,50,8,84.0,89.0,300,48,4470
+libero_goal,2,put the wine bottle on top of the cabinet,25,50,25,50.0,88.0,300,47,4628
+libero_goal,3,open the top drawer and put the bowl inside,21,50,29,42.0,180.0,300,36,6869
+libero_goal,4,put the bowl on top of the cabinet,31,50,19,62.0,89.0,300,46,4206
+libero_goal,5,push the plate to the front of the stove,32,50,18,64.0,123.0,300,33,4722
+libero_goal,6,put the cream cheese in the bowl,17,50,33,34.0,92.0,300,40,3883
+libero_goal,7,turn on the stove,44,50,6,88.0,74.0,300,50,4054
+libero_goal,8,put the bowl on the plate,46,50,4,92.0,74.0,300,49,4171
+libero_goal,9,put the wine bottle on the rack,2,50,48,4.0,129.0,300,36,5936
+libero_10,0,put both the alphabet soup and the tomato sauce in the basket,27,50,23,54.0,263.0,520,33,9307
+libero_10,1,put both the cream cheese box and the butter in the basket,39,50,11,78.0,241.0,520,49,12310
+libero_10,2,turn on the stove and put the moka pot on it,18,50,32,36.0,231.0,520,41,10538
+libero_10,3,put the black bowl in the bottom drawer of the cabinet and close it,37,50,13,74.0,219.0,520,35,8297
+libero_10,4,put the white mug on the left plate and put the yellow and white mug on the right plate,8,50,42,16.0,270.0,520,38,9503
+libero_10,5,pick up the book and place it in the back compartment of the caddy,15,50,35,30.0,197.0,520,41,7306
+libero_10,6,put the white mug on the plate and put the chocolate pudding to the right of the plate,17,50,33,34.0,233.0,520,36,8732
+libero_10,7,put both the alphabet soup and the cream cheese box in the basket,40,50,10,80.0,250.0,520,43,11150
+libero_10,8,put both moka pots on the stove,5,50,45,10.0,492.0,520,29,11576
+libero_10,9,put the yellow and white mug in the microwave and close it,16,50,34,32.0,336.0,520,34,9718

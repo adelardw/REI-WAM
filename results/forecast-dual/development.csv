@@ -1,0 +1,201 @@
+step,suite,task,canonical,seed,initial,steps,limit,execute,euler,success
+10000,libero_spatial,0,pick up the black bowl between the plate and the ramekin and place it on the plate,19120000,e7c9301b5f32c830bae94607f4c5fb821592c68d5c956a006fea1ae6f6ef4f14,85,220,5,5,True
+10000,libero_spatial,1,pick up the black bowl next to the ramekin and place it on the plate,19120100,44787338202ef11b7fac79669a423b530b251a243961ee477e4f82eab0af6e1c,220,220,5,5,False
+10000,libero_spatial,2,pick up the black bowl from table center and place it on the plate,19120200,f387b811bec26c789c8af9f6d395cdddc4099ed9508e68f735b592807979a840,220,220,5,5,False
+10000,libero_spatial,3,pick up the black bowl on the cookie box and place it on the plate,19120300,b8724d844a113e6dbf3d67d931f4f02c8eb65e7a8c626cfcfe50036619f36476,220,220,5,5,False
+10000,libero_spatial,4,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,19120400,8120d290125f36395b3b3c425a9d4170d7678117c793c061cee64b5a1419d465,220,220,5,5,False
+10000,libero_spatial,5,pick up the black bowl on the ramekin and place it on the plate,19120500,9ae359fb0baaa5d0f23b184f01181d11c652a9f8a8813d7e51dac3e95c29e0b1,220,220,5,5,False
+10000,libero_spatial,6,pick up the black bowl next to the cookie box and place it on the plate,19120600,6be698c2598dfb91f4046886888dd2228cb390e2d89df517ea688eae75515828,220,220,5,5,False
+10000,libero_spatial,7,pick up the black bowl on the stove and place it on the plate,19120700,3ee60caff908923ee2b18382d3bb901b50d3200346195567405f898aa0a4ff1e,220,220,5,5,False
+10000,libero_spatial,8,pick up the black bowl next to the plate and place it on the plate,19120800,ab8a56bfa1b008a7b3027b2fc91cd3e3769137c263841f854c2c4923af389fd6,220,220,5,5,False
+10000,libero_spatial,9,pick up the black bowl on the wooden cabinet and place it on the plate,19120900,6d1f13a37fcfe2f9edf3b477dcd2bb8f6b8d15c25cbe58223fe196c9ed6103d1,220,220,5,5,False
+10000,libero_object,0,pick up the alphabet soup and place it in the basket,19121000,135aa848edb6975bad8b8fff838c1289b45743c2ebb4980cbd2b05286bf44d66,280,280,5,5,False
+10000,libero_object,1,pick up the cream cheese and place it in the basket,19121100,2415bcb1f055ddcac98735a7303131222659cc8d94a83f60d203762610144fff,280,280,5,5,False
+10000,libero_object,2,pick up the salad dressing and place it in the basket,19121200,2cc28b8a0662ae4f8b8b851eeeae86bd97404265763c98ddc3401118c096b35b,280,280,5,5,False
+10000,libero_object,3,pick up the bbq sauce and place it in the basket,19121300,1cc4d231e4c6eb46c135a48ad0f2675c3c544981742433f7e5011149bcdda952,280,280,5,5,False
+10000,libero_object,4,pick up the ketchup and place it in the basket,19121400,e1290d2695322f44207d109e7c931dc1ffccaba3287f71ecbc3c0698e04fd0e7,280,280,5,5,False
+10000,libero_object,5,pick up the tomato sauce and place it in the basket,19121500,30c29803275555fad77b5c828546d8c87e11a049d7f21cf3c682be9805ea8063,280,280,5,5,False
+10000,libero_object,6,pick up the butter and place it in the basket,19121600,409e1252d9b98c16026b0ef30a775f869cd70078856409b21306ee4566a03726,280,280,5,5,False
+10000,libero_object,7,pick up the milk and place it in the basket,19121700,f723b3abd4627aa94cedd8530367ed8ca86579600128b1535a994de517ebe0a1,280,280,5,5,False
+10000,libero_object,8,pick up the chocolate pudding and place it in the basket,19121800,f30130772a74d9aebd0bad2f750fc85255205d9fbf4367b5dc97749edee7e13d,280,280,5,5,False
+10000,libero_object,9,pick up the orange juice and place it in the basket,19121900,61599dde93592d13d22b6ca58b7167532bb482a1c694e7db898855d9917cafd6,280,280,5,5,False
+10000,libero_goal,0,open the middle drawer of the cabinet,19122000,2b71aa263f3b1c09bdcc9c44762030c7404c388fa79ebcc897dc6639853c8815,300,300,5,5,False
+10000,libero_goal,1,put the bowl on the stove,19122100,535fe05952ec30df719958fd0460f8bb6c3966bd00a995198e7466d7141dc45d,300,300,5,5,False
+10000,libero_goal,2,put the wine bottle on top of the cabinet,19122200,6105750a5e0017f1fd9b5c4361042435146557bd6302cf7a14ac825dac33ca18,300,300,5,5,False
+10000,libero_goal,3,open the top drawer and put the bowl inside,19122300,abee89d4dc9b993846f8435b4882a7e3b0f17bb6f0a6e0d0d261687d7ca51147,300,300,5,5,False
+10000,libero_goal,4,put the bowl on top of the cabinet,19122400,c1a41b0d4d1f26c01de9a05337b60e9c804eeaf5dc5f665fd4f7808eba9edd8b,300,300,5,5,False
+10000,libero_goal,5,push the plate to the front of the stove,19122500,de9fbd1ff6b00bfa6fbfd42806a73d03ff64c47025645d7d2269636a5d67b63f,300,300,5,5,False
+10000,libero_goal,6,put the cream cheese in the bowl,19122600,2cc1b025842cb571b076031d6cc687592f16d3b3fded23303dcec53c8c1aa85a,300,300,5,5,False
+10000,libero_goal,7,turn on the stove,19122700,ccc6418db55d1204098c5dccad5e6e972e0c4239e37edb7df8bda7429b4d94b2,300,300,5,5,False
+10000,libero_goal,8,put the bowl on the plate,19122800,f9eca0df0021cc9632826865f80b1316026ae661325896f79b48cb302eee97ab,300,300,5,5,False
+10000,libero_goal,9,put the wine bottle on the rack,19122900,fe504d953304cd214a59d11f518ef7e85d07237f9adf997adf7175d0e7cdaa99,300,300,5,5,False
+10000,libero_10,0,put both the alphabet soup and the tomato sauce in the basket,19123000,e47cd8e16e43fb88ed8879c7e62d8d20b43f1d9c8a165379949df6a88f198528,520,520,5,5,False
+10000,libero_10,1,put both the cream cheese box and the butter in the basket,19123100,b9fd27a4f1c7be41ea4125e043d62307e2451807d9f65a951022d2e04367e731,520,520,5,5,False
+10000,libero_10,2,turn on the stove and put the moka pot on it,19123200,edbf051f1362121570635e78bcf863c528b8a11c02ef9489783a54730131e4f5,520,520,5,5,False
+10000,libero_10,3,put the black bowl in the bottom drawer of the cabinet and close it,19123300,d805ba79b3b7a05a0366271da88ce840c4330fbe2af294fbb4d8fc18b056a4e7,520,520,5,5,False
+10000,libero_10,4,put the white mug on the left plate and put the yellow and white mug on the right plate,19123400,75c4944a9f8840a191cdd768cab88d1f226b2b4b2f4ccddb76e610bdb10d814b,520,520,5,5,False
+10000,libero_10,5,pick up the book and place it in the back compartment of the caddy,19123500,bd36107472e23244b8329576cc9b9c43eed5689f1133a29d085359b4b5d05067,520,520,5,5,False
+10000,libero_10,6,put the white mug on the plate and put the chocolate pudding to the right of the plate,19123600,5217957eb85169d7fed7a6b65518c8eaa1da9e068b4de4f90a9c2eaaa3fe0550,520,520,5,5,False
+10000,libero_10,7,put both the alphabet soup and the cream cheese box in the basket,19123700,2a54a75808566d99bc137014d9faaa651eeaf45aeafd8c7866e7697ea15ff615,520,520,5,5,False
+10000,libero_10,8,put both moka pots on the stove,19123800,1e025a3db015e18f42547ab26d753e3f663e82fdac5d060b02cb1f3254f06fef,520,520,5,5,False
+10000,libero_10,9,put the yellow and white mug in the microwave and close it,19123900,31859e613ab1cfa802a7d9559d4616d0112851e9331e6ad79107663b1e100495,520,520,5,5,False
+20000,libero_spatial,0,pick up the black bowl between the plate and the ramekin and place it on the plate,19120000,e7c9301b5f32c830bae94607f4c5fb821592c68d5c956a006fea1ae6f6ef4f14,220,220,5,5,False
+20000,libero_spatial,1,pick up the black bowl next to the ramekin and place it on the plate,19120100,44787338202ef11b7fac79669a423b530b251a243961ee477e4f82eab0af6e1c,220,220,5,5,False
+20000,libero_spatial,2,pick up the black bowl from table center and place it on the plate,19120200,f387b811bec26c789c8af9f6d395cdddc4099ed9508e68f735b592807979a840,220,220,5,5,False
+20000,libero_spatial,3,pick up the black bowl on the cookie box and place it on the plate,19120300,b8724d844a113e6dbf3d67d931f4f02c8eb65e7a8c626cfcfe50036619f36476,220,220,5,5,False
+20000,libero_spatial,4,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,19120400,8120d290125f36395b3b3c425a9d4170d7678117c793c061cee64b5a1419d465,220,220,5,5,False
+20000,libero_spatial,5,pick up the black bowl on the ramekin and place it on the plate,19120500,9ae359fb0baaa5d0f23b184f01181d11c652a9f8a8813d7e51dac3e95c29e0b1,220,220,5,5,False
+20000,libero_spatial,6,pick up the black bowl next to the cookie box and place it on the plate,19120600,6be698c2598dfb91f4046886888dd2228cb390e2d89df517ea688eae75515828,220,220,5,5,False
+20000,libero_spatial,7,pick up the black bowl on the stove and place it on the plate,19120700,3ee60caff908923ee2b18382d3bb901b50d3200346195567405f898aa0a4ff1e,220,220,5,5,False
+20000,libero_spatial,8,pick up the black bowl next to the plate and place it on the plate,19120800,ab8a56bfa1b008a7b3027b2fc91cd3e3769137c263841f854c2c4923af389fd6,220,220,5,5,False
+20000,libero_spatial,9,pick up the black bowl on the wooden cabinet and place it on the plate,19120900,6d1f13a37fcfe2f9edf3b477dcd2bb8f6b8d15c25cbe58223fe196c9ed6103d1,220,220,5,5,False
+20000,libero_object,0,pick up the alphabet soup and place it in the basket,19121000,135aa848edb6975bad8b8fff838c1289b45743c2ebb4980cbd2b05286bf44d66,280,280,5,5,False
+20000,libero_object,1,pick up the cream cheese and place it in the basket,19121100,2415bcb1f055ddcac98735a7303131222659cc8d94a83f60d203762610144fff,126,280,5,5,True
+20000,libero_object,2,pick up the salad dressing and place it in the basket,19121200,2cc28b8a0662ae4f8b8b851eeeae86bd97404265763c98ddc3401118c096b35b,122,280,5,5,True
+20000,libero_object,3,pick up the bbq sauce and place it in the basket,19121300,1cc4d231e4c6eb46c135a48ad0f2675c3c544981742433f7e5011149bcdda952,280,280,5,5,False
+20000,libero_object,4,pick up the ketchup and place it in the basket,19121400,e1290d2695322f44207d109e7c931dc1ffccaba3287f71ecbc3c0698e04fd0e7,280,280,5,5,False
+20000,libero_object,5,pick up the tomato sauce and place it in the basket,19121500,30c29803275555fad77b5c828546d8c87e11a049d7f21cf3c682be9805ea8063,280,280,5,5,False
+20000,libero_object,6,pick up the butter and place it in the basket,19121600,409e1252d9b98c16026b0ef30a775f869cd70078856409b21306ee4566a03726,280,280,5,5,False
+20000,libero_object,7,pick up the milk and place it in the basket,19121700,f723b3abd4627aa94cedd8530367ed8ca86579600128b1535a994de517ebe0a1,280,280,5,5,False
+20000,libero_object,8,pick up the chocolate pudding and place it in the basket,19121800,f30130772a74d9aebd0bad2f750fc85255205d9fbf4367b5dc97749edee7e13d,280,280,5,5,False
+20000,libero_object,9,pick up the orange juice and place it in the basket,19121900,61599dde93592d13d22b6ca58b7167532bb482a1c694e7db898855d9917cafd6,280,280,5,5,False
+20000,libero_goal,0,open the middle drawer of the cabinet,19122000,2b71aa263f3b1c09bdcc9c44762030c7404c388fa79ebcc897dc6639853c8815,300,300,5,5,False
+20000,libero_goal,1,put the bowl on the stove,19122100,535fe05952ec30df719958fd0460f8bb6c3966bd00a995198e7466d7141dc45d,98,300,5,5,True
+20000,libero_goal,2,put the wine bottle on top of the cabinet,19122200,6105750a5e0017f1fd9b5c4361042435146557bd6302cf7a14ac825dac33ca18,300,300,5,5,False
+20000,libero_goal,3,open the top drawer and put the bowl inside,19122300,abee89d4dc9b993846f8435b4882a7e3b0f17bb6f0a6e0d0d261687d7ca51147,300,300,5,5,False
+20000,libero_goal,4,put the bowl on top of the cabinet,19122400,c1a41b0d4d1f26c01de9a05337b60e9c804eeaf5dc5f665fd4f7808eba9edd8b,300,300,5,5,False
+20000,libero_goal,5,push the plate to the front of the stove,19122500,de9fbd1ff6b00bfa6fbfd42806a73d03ff64c47025645d7d2269636a5d67b63f,300,300,5,5,False
+20000,libero_goal,6,put the cream cheese in the bowl,19122600,2cc1b025842cb571b076031d6cc687592f16d3b3fded23303dcec53c8c1aa85a,300,300,5,5,False
+20000,libero_goal,7,turn on the stove,19122700,ccc6418db55d1204098c5dccad5e6e972e0c4239e37edb7df8bda7429b4d94b2,300,300,5,5,False
+20000,libero_goal,8,put the bowl on the plate,19122800,f9eca0df0021cc9632826865f80b1316026ae661325896f79b48cb302eee97ab,300,300,5,5,False
+20000,libero_goal,9,put the wine bottle on the rack,19122900,fe504d953304cd214a59d11f518ef7e85d07237f9adf997adf7175d0e7cdaa99,300,300,5,5,False
+20000,libero_10,0,put both the alphabet soup and the tomato sauce in the basket,19123000,e47cd8e16e43fb88ed8879c7e62d8d20b43f1d9c8a165379949df6a88f198528,520,520,5,5,False
+20000,libero_10,1,put both the cream cheese box and the butter in the basket,19123100,b9fd27a4f1c7be41ea4125e043d62307e2451807d9f65a951022d2e04367e731,349,520,5,5,True
+20000,libero_10,2,turn on the stove and put the moka pot on it,19123200,edbf051f1362121570635e78bcf863c528b8a11c02ef9489783a54730131e4f5,520,520,5,5,False
+20000,libero_10,3,put the black bowl in the bottom drawer of the cabinet and close it,19123300,d805ba79b3b7a05a0366271da88ce840c4330fbe2af294fbb4d8fc18b056a4e7,520,520,5,5,False
+20000,libero_10,4,put the white mug on the left plate and put the yellow and white mug on the right plate,19123400,75c4944a9f8840a191cdd768cab88d1f226b2b4b2f4ccddb76e610bdb10d814b,520,520,5,5,False
+20000,libero_10,5,pick up the book and place it in the back compartment of the caddy,19123500,bd36107472e23244b8329576cc9b9c43eed5689f1133a29d085359b4b5d05067,520,520,5,5,False
+20000,libero_10,6,put the white mug on the plate and put the chocolate pudding to the right of the plate,19123600,5217957eb85169d7fed7a6b65518c8eaa1da9e068b4de4f90a9c2eaaa3fe0550,520,520,5,5,False
+20000,libero_10,7,put both the alphabet soup and the cream cheese box in the basket,19123700,2a54a75808566d99bc137014d9faaa651eeaf45aeafd8c7866e7697ea15ff615,520,520,5,5,False
+20000,libero_10,8,put both moka pots on the stove,19123800,1e025a3db015e18f42547ab26d753e3f663e82fdac5d060b02cb1f3254f06fef,520,520,5,5,False
+20000,libero_10,9,put the yellow and white mug in the microwave and close it,19123900,31859e613ab1cfa802a7d9559d4616d0112851e9331e6ad79107663b1e100495,520,520,5,5,False
+30000,libero_spatial,0,pick up the black bowl between the plate and the ramekin and place it on the plate,19120000,e7c9301b5f32c830bae94607f4c5fb821592c68d5c956a006fea1ae6f6ef4f14,220,220,5,5,False
+30000,libero_spatial,1,pick up the black bowl next to the ramekin and place it on the plate,19120100,44787338202ef11b7fac79669a423b530b251a243961ee477e4f82eab0af6e1c,107,220,5,5,True
+30000,libero_spatial,2,pick up the black bowl from table center and place it on the plate,19120200,f387b811bec26c789c8af9f6d395cdddc4099ed9508e68f735b592807979a840,109,220,5,5,True
+30000,libero_spatial,3,pick up the black bowl on the cookie box and place it on the plate,19120300,b8724d844a113e6dbf3d67d931f4f02c8eb65e7a8c626cfcfe50036619f36476,77,220,5,5,True
+30000,libero_spatial,4,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,19120400,8120d290125f36395b3b3c425a9d4170d7678117c793c061cee64b5a1419d465,220,220,5,5,False
+30000,libero_spatial,5,pick up the black bowl on the ramekin and place it on the plate,19120500,9ae359fb0baaa5d0f23b184f01181d11c652a9f8a8813d7e51dac3e95c29e0b1,220,220,5,5,False
+30000,libero_spatial,6,pick up the black bowl next to the cookie box and place it on the plate,19120600,6be698c2598dfb91f4046886888dd2228cb390e2d89df517ea688eae75515828,220,220,5,5,False
+30000,libero_spatial,7,pick up the black bowl on the stove and place it on the plate,19120700,3ee60caff908923ee2b18382d3bb901b50d3200346195567405f898aa0a4ff1e,220,220,5,5,False
+30000,libero_spatial,8,pick up the black bowl next to the plate and place it on the plate,19120800,ab8a56bfa1b008a7b3027b2fc91cd3e3769137c263841f854c2c4923af389fd6,93,220,5,5,True
+30000,libero_spatial,9,pick up the black bowl on the wooden cabinet and place it on the plate,19120900,6d1f13a37fcfe2f9edf3b477dcd2bb8f6b8d15c25cbe58223fe196c9ed6103d1,118,220,5,5,True
+30000,libero_object,0,pick up the alphabet soup and place it in the basket,19121000,135aa848edb6975bad8b8fff838c1289b45743c2ebb4980cbd2b05286bf44d66,130,280,5,5,True
+30000,libero_object,1,pick up the cream cheese and place it in the basket,19121100,2415bcb1f055ddcac98735a7303131222659cc8d94a83f60d203762610144fff,129,280,5,5,True
+30000,libero_object,2,pick up the salad dressing and place it in the basket,19121200,2cc28b8a0662ae4f8b8b851eeeae86bd97404265763c98ddc3401118c096b35b,114,280,5,5,True
+30000,libero_object,3,pick up the bbq sauce and place it in the basket,19121300,1cc4d231e4c6eb46c135a48ad0f2675c3c544981742433f7e5011149bcdda952,120,280,5,5,True
+30000,libero_object,4,pick up the ketchup and place it in the basket,19121400,e1290d2695322f44207d109e7c931dc1ffccaba3287f71ecbc3c0698e04fd0e7,171,280,5,5,True
+30000,libero_object,5,pick up the tomato sauce and place it in the basket,19121500,30c29803275555fad77b5c828546d8c87e11a049d7f21cf3c682be9805ea8063,280,280,5,5,False
+30000,libero_object,6,pick up the butter and place it in the basket,19121600,409e1252d9b98c16026b0ef30a775f869cd70078856409b21306ee4566a03726,147,280,5,5,True
+30000,libero_object,7,pick up the milk and place it in the basket,19121700,f723b3abd4627aa94cedd8530367ed8ca86579600128b1535a994de517ebe0a1,152,280,5,5,True
+30000,libero_object,8,pick up the chocolate pudding and place it in the basket,19121800,f30130772a74d9aebd0bad2f750fc85255205d9fbf4367b5dc97749edee7e13d,148,280,5,5,True
+30000,libero_object,9,pick up the orange juice and place it in the basket,19121900,61599dde93592d13d22b6ca58b7167532bb482a1c694e7db898855d9917cafd6,111,280,5,5,True
+30000,libero_goal,0,open the middle drawer of the cabinet,19122000,2b71aa263f3b1c09bdcc9c44762030c7404c388fa79ebcc897dc6639853c8815,300,300,5,5,False
+30000,libero_goal,1,put the bowl on the stove,19122100,535fe05952ec30df719958fd0460f8bb6c3966bd00a995198e7466d7141dc45d,300,300,5,5,False
+30000,libero_goal,2,put the wine bottle on top of the cabinet,19122200,6105750a5e0017f1fd9b5c4361042435146557bd6302cf7a14ac825dac33ca18,300,300,5,5,False
+30000,libero_goal,3,open the top drawer and put the bowl inside,19122300,abee89d4dc9b993846f8435b4882a7e3b0f17bb6f0a6e0d0d261687d7ca51147,300,300,5,5,False
+30000,libero_goal,4,put the bowl on top of the cabinet,19122400,c1a41b0d4d1f26c01de9a05337b60e9c804eeaf5dc5f665fd4f7808eba9edd8b,300,300,5,5,False
+30000,libero_goal,5,push the plate to the front of the stove,19122500,de9fbd1ff6b00bfa6fbfd42806a73d03ff64c47025645d7d2269636a5d67b63f,137,300,5,5,True
+30000,libero_goal,6,put the cream cheese in the bowl,19122600,2cc1b025842cb571b076031d6cc687592f16d3b3fded23303dcec53c8c1aa85a,76,300,5,5,True
+30000,libero_goal,7,turn on the stove,19122700,ccc6418db55d1204098c5dccad5e6e972e0c4239e37edb7df8bda7429b4d94b2,67,300,5,5,True
+30000,libero_goal,8,put the bowl on the plate,19122800,f9eca0df0021cc9632826865f80b1316026ae661325896f79b48cb302eee97ab,300,300,5,5,False
+30000,libero_goal,9,put the wine bottle on the rack,19122900,fe504d953304cd214a59d11f518ef7e85d07237f9adf997adf7175d0e7cdaa99,300,300,5,5,False
+30000,libero_10,0,put both the alphabet soup and the tomato sauce in the basket,19123000,e47cd8e16e43fb88ed8879c7e62d8d20b43f1d9c8a165379949df6a88f198528,520,520,5,5,False
+30000,libero_10,1,put both the cream cheese box and the butter in the basket,19123100,b9fd27a4f1c7be41ea4125e043d62307e2451807d9f65a951022d2e04367e731,520,520,5,5,False
+30000,libero_10,2,turn on the stove and put the moka pot on it,19123200,edbf051f1362121570635e78bcf863c528b8a11c02ef9489783a54730131e4f5,313,520,5,5,True
+30000,libero_10,3,put the black bowl in the bottom drawer of the cabinet and close it,19123300,d805ba79b3b7a05a0366271da88ce840c4330fbe2af294fbb4d8fc18b056a4e7,520,520,5,5,False
+30000,libero_10,4,put the white mug on the left plate and put the yellow and white mug on the right plate,19123400,75c4944a9f8840a191cdd768cab88d1f226b2b4b2f4ccddb76e610bdb10d814b,520,520,5,5,False
+30000,libero_10,5,pick up the book and place it in the back compartment of the caddy,19123500,bd36107472e23244b8329576cc9b9c43eed5689f1133a29d085359b4b5d05067,520,520,5,5,False
+30000,libero_10,6,put the white mug on the plate and put the chocolate pudding to the right of the plate,19123600,5217957eb85169d7fed7a6b65518c8eaa1da9e068b4de4f90a9c2eaaa3fe0550,520,520,5,5,False
+30000,libero_10,7,put both the alphabet soup and the cream cheese box in the basket,19123700,2a54a75808566d99bc137014d9faaa651eeaf45aeafd8c7866e7697ea15ff615,259,520,5,5,True
+30000,libero_10,8,put both moka pots on the stove,19123800,1e025a3db015e18f42547ab26d753e3f663e82fdac5d060b02cb1f3254f06fef,520,520,5,5,False
+30000,libero_10,9,put the yellow and white mug in the microwave and close it,19123900,31859e613ab1cfa802a7d9559d4616d0112851e9331e6ad79107663b1e100495,520,520,5,5,False
+40000,libero_spatial,0,pick up the black bowl between the plate and the ramekin and place it on the plate,19120000,e7c9301b5f32c830bae94607f4c5fb821592c68d5c956a006fea1ae6f6ef4f14,140,220,5,5,True
+40000,libero_spatial,1,pick up the black bowl next to the ramekin and place it on the plate,19120100,44787338202ef11b7fac79669a423b530b251a243961ee477e4f82eab0af6e1c,101,220,5,5,True
+40000,libero_spatial,2,pick up the black bowl from table center and place it on the plate,19120200,f387b811bec26c789c8af9f6d395cdddc4099ed9508e68f735b592807979a840,93,220,5,5,True
+40000,libero_spatial,3,pick up the black bowl on the cookie box and place it on the plate,19120300,b8724d844a113e6dbf3d67d931f4f02c8eb65e7a8c626cfcfe50036619f36476,83,220,5,5,True
+40000,libero_spatial,4,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,19120400,8120d290125f36395b3b3c425a9d4170d7678117c793c061cee64b5a1419d465,220,220,5,5,False
+40000,libero_spatial,5,pick up the black bowl on the ramekin and place it on the plate,19120500,9ae359fb0baaa5d0f23b184f01181d11c652a9f8a8813d7e51dac3e95c29e0b1,220,220,5,5,False
+40000,libero_spatial,6,pick up the black bowl next to the cookie box and place it on the plate,19120600,6be698c2598dfb91f4046886888dd2228cb390e2d89df517ea688eae75515828,94,220,5,5,True
+40000,libero_spatial,7,pick up the black bowl on the stove and place it on the plate,19120700,3ee60caff908923ee2b18382d3bb901b50d3200346195567405f898aa0a4ff1e,220,220,5,5,False
+40000,libero_spatial,8,pick up the black bowl next to the plate and place it on the plate,19120800,ab8a56bfa1b008a7b3027b2fc91cd3e3769137c263841f854c2c4923af389fd6,86,220,5,5,True
+40000,libero_spatial,9,pick up the black bowl on the wooden cabinet and place it on the plate,19120900,6d1f13a37fcfe2f9edf3b477dcd2bb8f6b8d15c25cbe58223fe196c9ed6103d1,220,220,5,5,False
+40000,libero_object,0,pick up the alphabet soup and place it in the basket,19121000,135aa848edb6975bad8b8fff838c1289b45743c2ebb4980cbd2b05286bf44d66,134,280,5,5,True
+40000,libero_object,1,pick up the cream cheese and place it in the basket,19121100,2415bcb1f055ddcac98735a7303131222659cc8d94a83f60d203762610144fff,117,280,5,5,True
+40000,libero_object,2,pick up the salad dressing and place it in the basket,19121200,2cc28b8a0662ae4f8b8b851eeeae86bd97404265763c98ddc3401118c096b35b,117,280,5,5,True
+40000,libero_object,3,pick up the bbq sauce and place it in the basket,19121300,1cc4d231e4c6eb46c135a48ad0f2675c3c544981742433f7e5011149bcdda952,217,280,5,5,True
+40000,libero_object,4,pick up the ketchup and place it in the basket,19121400,e1290d2695322f44207d109e7c931dc1ffccaba3287f71ecbc3c0698e04fd0e7,139,280,5,5,True
+40000,libero_object,5,pick up the tomato sauce and place it in the basket,19121500,30c29803275555fad77b5c828546d8c87e11a049d7f21cf3c682be9805ea8063,112,280,5,5,True
+40000,libero_object,6,pick up the butter and place it in the basket,19121600,409e1252d9b98c16026b0ef30a775f869cd70078856409b21306ee4566a03726,133,280,5,5,True
+40000,libero_object,7,pick up the milk and place it in the basket,19121700,f723b3abd4627aa94cedd8530367ed8ca86579600128b1535a994de517ebe0a1,126,280,5,5,True
+40000,libero_object,8,pick up the chocolate pudding and place it in the basket,19121800,f30130772a74d9aebd0bad2f750fc85255205d9fbf4367b5dc97749edee7e13d,142,280,5,5,True
+40000,libero_object,9,pick up the orange juice and place it in the basket,19121900,61599dde93592d13d22b6ca58b7167532bb482a1c694e7db898855d9917cafd6,113,280,5,5,True
+40000,libero_goal,0,open the middle drawer of the cabinet,19122000,2b71aa263f3b1c09bdcc9c44762030c7404c388fa79ebcc897dc6639853c8815,300,300,5,5,False
+40000,libero_goal,1,put the bowl on the stove,19122100,535fe05952ec30df719958fd0460f8bb6c3966bd00a995198e7466d7141dc45d,83,300,5,5,True
+40000,libero_goal,2,put the wine bottle on top of the cabinet,19122200,6105750a5e0017f1fd9b5c4361042435146557bd6302cf7a14ac825dac33ca18,89,300,5,5,True
+40000,libero_goal,3,open the top drawer and put the bowl inside,19122300,abee89d4dc9b993846f8435b4882a7e3b0f17bb6f0a6e0d0d261687d7ca51147,300,300,5,5,False
+40000,libero_goal,4,put the bowl on top of the cabinet,19122400,c1a41b0d4d1f26c01de9a05337b60e9c804eeaf5dc5f665fd4f7808eba9edd8b,83,300,5,5,True
+40000,libero_goal,5,push the plate to the front of the stove,19122500,de9fbd1ff6b00bfa6fbfd42806a73d03ff64c47025645d7d2269636a5d67b63f,139,300,5,5,True
+40000,libero_goal,6,put the cream cheese in the bowl,19122600,2cc1b025842cb571b076031d6cc687592f16d3b3fded23303dcec53c8c1aa85a,300,300,5,5,False
+40000,libero_goal,7,turn on the stove,19122700,ccc6418db55d1204098c5dccad5e6e972e0c4239e37edb7df8bda7429b4d94b2,74,300,5,5,True
+40000,libero_goal,8,put the bowl on the plate,19122800,f9eca0df0021cc9632826865f80b1316026ae661325896f79b48cb302eee97ab,60,300,5,5,True
+40000,libero_goal,9,put the wine bottle on the rack,19122900,fe504d953304cd214a59d11f518ef7e85d07237f9adf997adf7175d0e7cdaa99,300,300,5,5,False
+40000,libero_10,0,put both the alphabet soup and the tomato sauce in the basket,19123000,e47cd8e16e43fb88ed8879c7e62d8d20b43f1d9c8a165379949df6a88f198528,520,520,5,5,False
+40000,libero_10,1,put both the cream cheese box and the butter in the basket,19123100,b9fd27a4f1c7be41ea4125e043d62307e2451807d9f65a951022d2e04367e731,229,520,5,5,True
+40000,libero_10,2,turn on the stove and put the moka pot on it,19123200,edbf051f1362121570635e78bcf863c528b8a11c02ef9489783a54730131e4f5,520,520,5,5,False
+40000,libero_10,3,put the black bowl in the bottom drawer of the cabinet and close it,19123300,d805ba79b3b7a05a0366271da88ce840c4330fbe2af294fbb4d8fc18b056a4e7,520,520,5,5,False
+40000,libero_10,4,put the white mug on the left plate and put the yellow and white mug on the right plate,19123400,75c4944a9f8840a191cdd768cab88d1f226b2b4b2f4ccddb76e610bdb10d814b,520,520,5,5,False
+40000,libero_10,5,pick up the book and place it in the back compartment of the caddy,19123500,bd36107472e23244b8329576cc9b9c43eed5689f1133a29d085359b4b5d05067,520,520,5,5,False
+40000,libero_10,6,put the white mug on the plate and put the chocolate pudding to the right of the plate,19123600,5217957eb85169d7fed7a6b65518c8eaa1da9e068b4de4f90a9c2eaaa3fe0550,273,520,5,5,True
+40000,libero_10,7,put both the alphabet soup and the cream cheese box in the basket,19123700,2a54a75808566d99bc137014d9faaa651eeaf45aeafd8c7866e7697ea15ff615,267,520,5,5,True
+40000,libero_10,8,put both moka pots on the stove,19123800,1e025a3db015e18f42547ab26d753e3f663e82fdac5d060b02cb1f3254f06fef,520,520,5,5,False
+40000,libero_10,9,put the yellow and white mug in the microwave and close it,19123900,31859e613ab1cfa802a7d9559d4616d0112851e9331e6ad79107663b1e100495,520,520,5,5,False
+50000,libero_spatial,0,pick up the black bowl between the plate and the ramekin and place it on the plate,19120000,e7c9301b5f32c830bae94607f4c5fb821592c68d5c956a006fea1ae6f6ef4f14,98,220,5,5,True
+50000,libero_spatial,1,pick up the black bowl next to the ramekin and place it on the plate,19120100,44787338202ef11b7fac79669a423b530b251a243961ee477e4f82eab0af6e1c,107,220,5,5,True
+50000,libero_spatial,2,pick up the black bowl from table center and place it on the plate,19120200,f387b811bec26c789c8af9f6d395cdddc4099ed9508e68f735b592807979a840,97,220,5,5,True
+50000,libero_spatial,3,pick up the black bowl on the cookie box and place it on the plate,19120300,b8724d844a113e6dbf3d67d931f4f02c8eb65e7a8c626cfcfe50036619f36476,83,220,5,5,True
+50000,libero_spatial,4,pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate,19120400,8120d290125f36395b3b3c425a9d4170d7678117c793c061cee64b5a1419d465,124,220,5,5,True
+50000,libero_spatial,5,pick up the black bowl on the ramekin and place it on the plate,19120500,9ae359fb0baaa5d0f23b184f01181d11c652a9f8a8813d7e51dac3e95c29e0b1,220,220,5,5,False
+50000,libero_spatial,6,pick up the black bowl next to the cookie box and place it on the plate,19120600,6be698c2598dfb91f4046886888dd2228cb390e2d89df517ea688eae75515828,119,220,5,5,True
+50000,libero_spatial,7,pick up the black bowl on the stove and place it on the plate,19120700,3ee60caff908923ee2b18382d3bb901b50d3200346195567405f898aa0a4ff1e,220,220,5,5,False
+50000,libero_spatial,8,pick up the black bowl next to the plate and place it on the plate,19120800,ab8a56bfa1b008a7b3027b2fc91cd3e3769137c263841f854c2c4923af389fd6,148,220,5,5,True
+50000,libero_spatial,9,pick up the black bowl on the wooden cabinet and place it on the plate,19120900,6d1f13a37fcfe2f9edf3b477dcd2bb8f6b8d15c25cbe58223fe196c9ed6103d1,117,220,5,5,True
+50000,libero_object,0,pick up the alphabet soup and place it in the basket,19121000,135aa848edb6975bad8b8fff838c1289b45743c2ebb4980cbd2b05286bf44d66,133,280,5,5,True
+50000,libero_object,1,pick up the cream cheese and place it in the basket,19121100,2415bcb1f055ddcac98735a7303131222659cc8d94a83f60d203762610144fff,173,280,5,5,True
+50000,libero_object,2,pick up the salad dressing and place it in the basket,19121200,2cc28b8a0662ae4f8b8b851eeeae86bd97404265763c98ddc3401118c096b35b,115,280,5,5,True
+50000,libero_object,3,pick up the bbq sauce and place it in the basket,19121300,1cc4d231e4c6eb46c135a48ad0f2675c3c544981742433f7e5011149bcdda952,121,280,5,5,True
+50000,libero_object,4,pick up the ketchup and place it in the basket,19121400,e1290d2695322f44207d109e7c931dc1ffccaba3287f71ecbc3c0698e04fd0e7,138,280,5,5,True
+50000,libero_object,5,pick up the tomato sauce and place it in the basket,19121500,30c29803275555fad77b5c828546d8c87e11a049d7f21cf3c682be9805ea8063,112,280,5,5,True
+50000,libero_object,6,pick up the butter and place it in the basket,19121600,409e1252d9b98c16026b0ef30a775f869cd70078856409b21306ee4566a03726,132,280,5,5,True
+50000,libero_object,7,pick up the milk and place it in the basket,19121700,f723b3abd4627aa94cedd8530367ed8ca86579600128b1535a994de517ebe0a1,127,280,5,5,True
+50000,libero_object,8,pick up the chocolate pudding and place it in the basket,19121800,f30130772a74d9aebd0bad2f750fc85255205d9fbf4367b5dc97749edee7e13d,143,280,5,5,True
+50000,libero_object,9,pick up the orange juice and place it in the basket,19121900,61599dde93592d13d22b6ca58b7167532bb482a1c694e7db898855d9917cafd6,119,280,5,5,True
+50000,libero_goal,0,open the middle drawer of the cabinet,19122000,2b71aa263f3b1c09bdcc9c44762030c7404c388fa79ebcc897dc6639853c8815,119,300,5,5,True
+50000,libero_goal,1,put the bowl on the stove,19122100,535fe05952ec30df719958fd0460f8bb6c3966bd00a995198e7466d7141dc45d,87,300,5,5,True
+50000,libero_goal,2,put the wine bottle on top of the cabinet,19122200,6105750a5e0017f1fd9b5c4361042435146557bd6302cf7a14ac825dac33ca18,87,300,5,5,True
+50000,libero_goal,3,open the top drawer and put the bowl inside,19122300,abee89d4dc9b993846f8435b4882a7e3b0f17bb6f0a6e0d0d261687d7ca51147,179,300,5,5,True
+50000,libero_goal,4,put the bowl on top of the cabinet,19122400,c1a41b0d4d1f26c01de9a05337b60e9c804eeaf5dc5f665fd4f7808eba9edd8b,85,300,5,5,True
+50000,libero_goal,5,push the plate to the front of the stove,19122500,de9fbd1ff6b00bfa6fbfd42806a73d03ff64c47025645d7d2269636a5d67b63f,300,300,5,5,False
+50000,libero_goal,6,put the cream cheese in the bowl,19122600,2cc1b025842cb571b076031d6cc687592f16d3b3fded23303dcec53c8c1aa85a,300,300,5,5,False
+50000,libero_goal,7,turn on the stove,19122700,ccc6418db55d1204098c5dccad5e6e972e0c4239e37edb7df8bda7429b4d94b2,73,300,5,5,True
+50000,libero_goal,8,put the bowl on the plate,19122800,f9eca0df0021cc9632826865f80b1316026ae661325896f79b48cb302eee97ab,68,300,5,5,True
+50000,libero_goal,9,put the wine bottle on the rack,19122900,fe504d953304cd214a59d11f518ef7e85d07237f9adf997adf7175d0e7cdaa99,300,300,5,5,False
+50000,libero_10,0,put both the alphabet soup and the tomato sauce in the basket,19123000,e47cd8e16e43fb88ed8879c7e62d8d20b43f1d9c8a165379949df6a88f198528,520,520,5,5,False
+50000,libero_10,1,put both the cream cheese box and the butter in the basket,19123100,b9fd27a4f1c7be41ea4125e043d62307e2451807d9f65a951022d2e04367e731,520,520,5,5,False
+50000,libero_10,2,turn on the stove and put the moka pot on it,19123200,edbf051f1362121570635e78bcf863c528b8a11c02ef9489783a54730131e4f5,520,520,5,5,False
+50000,libero_10,3,put the black bowl in the bottom drawer of the cabinet and close it,19123300,d805ba79b3b7a05a0366271da88ce840c4330fbe2af294fbb4d8fc18b056a4e7,520,520,5,5,False
+50000,libero_10,4,put the white mug on the left plate and put the yellow and white mug on the right plate,19123400,75c4944a9f8840a191cdd768cab88d1f226b2b4b2f4ccddb76e610bdb10d814b,520,520,5,5,False
+50000,libero_10,5,pick up the book and place it in the back compartment of the caddy,19123500,bd36107472e23244b8329576cc9b9c43eed5689f1133a29d085359b4b5d05067,520,520,5,5,False
+50000,libero_10,6,put the white mug on the plate and put the chocolate pudding to the right of the plate,19123600,5217957eb85169d7fed7a6b65518c8eaa1da9e068b4de4f90a9c2eaaa3fe0550,520,520,5,5,False
+50000,libero_10,7,put both the alphabet soup and the cream cheese box in the basket,19123700,2a54a75808566d99bc137014d9faaa651eeaf45aeafd8c7866e7697ea15ff615,520,520,5,5,False
+50000,libero_10,8,put both moka pots on the stove,19123800,1e025a3db015e18f42547ab26d753e3f663e82fdac5d060b02cb1f3254f06fef,439,520,5,5,True
+50000,libero_10,9,put the yellow and white mug in the microwave and close it,19123900,31859e613ab1cfa802a7d9559d4616d0112851e9331e6ad79107663b1e100495,520,520,5,5,False

@@ -1,10 +1,10 @@
 # LIBERO training and evaluation recipes
 
-The queued experiment trains one REI-WAM policy from fresh LoRA and head weights. It uses both camera views from all four suites and the original demonstrations' instructions. It measures a fixed final checkpoint on all 2,000 official starts. This combines the joint data setup used by several open models with the REI-WAM compute budget.
+The [completed four-suite run](../results/forecast-dual/README.md) trained one REI-WAM policy from fresh LoRA and head weights. It used both camera views from all four suites and the original demonstrations' instructions. It evaluated a fixed final checkpoint on all 2,000 official starts. This combines the joint data setup used by several open models with the REI-WAM compute budget.
 
 ## Which settings transfer?
 
-The following flags select **adapted training budgets** for the same REI-WAM architecture. Only the first row is scheduled. Pick one budget per output directory. Running additional budgets consumes additional compute.
+The following flags select **adapted training budgets** for the same REI-WAM architecture. The reported experiment used the first row. Pick one budget per output directory. Running additional budgets consumes additional compute.
 
 | BUDGET | Data | Updates | Global batch | Peak LR | Schedule and time sampling |
 |---|---|---:|---:|---|---|

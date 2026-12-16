@@ -4,7 +4,11 @@
 
 REI-WAM uses a language instruction, four observations from each of two cameras and four robot states. It updates a forecast of the next eight frames as it refines eight actions. The action expert reads the entire forecast. The wrist camera supplies context for grasping. The forecast target is the external camera.
 
-**Experiment status.** The tables below are reserved for this branch. The [earlier single-camera checkpoint](HISTORY.md#training-results) used a different forecast and data split. Its success rates do not describe this model.
+**LIBERO · 68.1% success (1,362/2,000)** at the preselected 50,000-update checkpoint. One policy trained on 1,693 demonstrations across all 40 tasks. Each task was evaluated on 50 benchmark initializations using its original instruction.
+
+![LIBERO success at 50k updates, including all 40 task scores](results/forecast-dual/benchmark.png)
+
+[Results and diagnostics](results/forecast-dual/README.md) · [2,000 rollouts](results/forecast-dual/rollouts.csv) · [Task scores](results/forecast-dual/tasks.csv) · [Earlier single-camera experiments](HISTORY.md#training-results)
 
 ## Architecture
 
@@ -97,23 +101,35 @@ Every 10,000 updates we evaluate loss on one fixed window from each of 128 separ
 
 | Step | Cross-suite loss ↓ | Flow MSE ↓ | Map MAE ↓ | Motion MSE ↓ | Development success / 40 |
 |---:|---:|---:|---:|---:|---:|
-| 10,000 | — | — | — | — | — |
-| 20,000 | — | — | — | — | — |
-| 30,000 | — | — | — | — | — |
-| 40,000 | — | — | — | — | — |
-| 50,000 | — | — | — | — | — |
+| 10,000 | 3.36009 | 0.44746 | 0.20482 | 0.05755 | 1/40 (2.5%) |
+| 20,000 | 3.24382 | 0.42955 | 0.19633 | 0.05717 | 4/40 (10%) |
+| 30,000 | 3.21430 | 0.43717 | 0.19318 | 0.05698 | 19/40 (47.5%) |
+| 40,000 | 3.21522 | 0.45058 | 0.19214 | 0.05690 | 25/40 (62.5%) |
+| 50,000 | 3.24124 | 0.48313 | 0.19154 | 0.05690 | 26/40 (65%) |
+
+![Training loss, cross-suite evaluation, development success and learning rate](results/forecast-dual/learning.png)
+
+On the 40 matched development starts, the last 10,000 updates gained five successes and lost four. LIBERO-90 flow MSE reached its minimum at 20,000 updates. These metrics cover different tasks. [Checkpoint data](results/forecast-dual/checkpoints.csv) · [Matched development starts](results/forecast-dual/development.csv)
+
+### Final LIBERO benchmark
 
 The final checkpoint is fixed in advance. The primary protocol uses the [OpenPI episode limits and cadence](https://github.com/Physical-Intelligence/openpi/blob/main/examples/libero/main.py) and all 50 supplied initial states per task. Ten settling steps precede control. The policy executes five of eight actions per decision. Count success only when the simulator predicate holds. Report all four series and their unweighted mean. These 40 tasks are familiar. This score measures task execution on benchmark initializations.
 
 | Final checkpoint | Spatial / 500 | Object / 500 | Goal / 500 | Long / 500 | Mean |
 |---|---:|---:|---:|---:|---:|
-| REI-WAM | — | — | — | — | — |
+| REI-WAM · 50k | 375/500 (75.0%) | 476/500 (95.2%) | 289/500 (57.8%) | 222/500 (44.4%) | **68.1%** |
+
+Goal and Long account for 489 of the 638 failures. The [per-task table](results/forecast-dual/tasks.csv) includes task instructions, training coverage, trial counts and successful episode lengths.
+
+### Additional checks
+
+On 40 other matched starts, the default policy succeeded 25 times. Executing all eight commands succeeded 24 times. Reusing the first forecast within each five-step integration succeeded 28 times. These small paired comparisons are exploratory. [Protocol and results](results/forecast-dual/README.md#paired-inference-checks)
 
 **Language robustness.** Test canonical instructions and [two fixed rewrites](recipes/paraphrases.json) on 160 additional Spatial starts. Pair all three trials by the rendered views, state and noise seed. Report the fraction successful under all three instructions as well as each marginal rate. These trials stay outside the primary score.
 
 | Original | Rewrite 1 | Rewrite 2 | All three | Captioned rollouts |
 |---:|---:|---:|---:|---|
-| — | — | — | — | Pending evaluation |
+| Pending | Pending | Pending | Pending | Pending |
 
 ## Run the experiment
 

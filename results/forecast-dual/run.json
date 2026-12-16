@@ -1,0 +1,67 @@
+{
+  "source_commit": "b26090df67e56d688e88c78b387386ad9a9022f2bf877b9235a73d737a56e0a6",
+  "config_sha256": "90edaad88fe42f1e326c8de4774a4d7ef49857b01800957f51be86529e0243cc",
+  "data_revision": "e5907374380b8f96511957e6ba5582be52a1e179",
+  "budget": "rei",
+  "architecture": "forecast-dual",
+  "seed": 1912,
+  "suites": [
+    "libero_spatial",
+    "libero_object",
+    "libero_goal",
+    "libero_10"
+  ],
+  "steps": 50000,
+  "windows": 259917,
+  "micro": 4,
+  "schedule": {
+    "steps": 50000,
+    "batch": 24,
+    "warmup": 300,
+    "lora_lr": 0.0001,
+    "head_lr": 0.00022,
+    "floor": 0.1,
+    "time": "uniform",
+    "beta2": 0.999,
+    "decay": 0.01,
+    "clip": 1.0,
+    "drop_after": 0,
+    "cosine_end": 0
+  },
+  "evaluation": {
+    "trials": 50,
+    "execute": 5,
+    "euler": 5,
+    "limits": [
+      220,
+      280,
+      300,
+      520
+    ],
+    "seed": 7,
+    "supplied": true
+  },
+  "scores": {
+    "libero_spatial/original": {
+      "successes": 375,
+      "trials": 500,
+      "rate": 0.75
+    },
+    "libero_object/original": {
+      "successes": 476,
+      "trials": 500,
+      "rate": 0.952
+    },
+    "libero_goal/original": {
+      "successes": 289,
+      "trials": 500,
+      "rate": 0.578
+    },
+    "libero_10/original": {
+      "successes": 222,
+      "trials": 500,
+      "rate": 0.444
+    },
+    "four_suite_mean": 0.6809999999999999
+  }
+}
