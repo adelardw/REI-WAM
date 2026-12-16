@@ -4,7 +4,7 @@
 
 Can the robot choose a better first movement when it predicts where the scene will be in 3.2 seconds? REI-WAM observes four RGB frames from each of two cameras, four robot states and a language instruction. A shared Predictor forecasts seven feature maps of the external view. A flow-matching Action DiT uses those maps to refine eight commands and executes five before the next observation.
 
-This experiment transfers the [50,000-step parent](results/forecast-dual/README.md), which achieved **68.1% (1,362/2,000)**. The multiscale policy has no reported rollout score yet. This run measures the combined changes to the backbone, sampling, forecast and training duration.
+**Training from scratch** · All REI-WAM adapters, the Predictor and the Action DiT start from their own initialization. V-JEPA and InternVL keep their frozen pretrained weights. The [earlier dual-camera policy](results/forecast-dual/README.md) reached **68.1% (1,362/2,000)**. Its weights and optimizer are excluded from this run. The new policy has no reported rollout score yet.
 
 ## Architecture
 
@@ -54,7 +54,7 @@ $$
 Z_{\tau,h}=W_{\rm out}\mathrm{LN}\left(H_h+\tau\,\mathrm{MHA}(\mathrm{LN}(H_h),E_{1:m},E_{1:m})\right).
 $$
 
-$E$ embeds the current noisy actions, their positions and flow time. At $\tau=0$ the forecast is independent of the sampled noise. The first DiT block reads one near map per action pair. The second reads all 400 near tokens and adds a separately normalized attention read over 75 far tokens, scaled by $\tanh(g)$. The scalar $g$ starts at zero to preserve the parent readout. Both blocks share visual K/V projections. State, noisy actions and time also enter the expert. All camera and language information reaches it through the forecasts.
+$E$ embeds the current noisy actions, their positions and flow time. At $\tau=0$ the forecast is independent of the sampled noise. The first DiT block reads one near map per action pair. The second reads all 400 near tokens and adds a separately normalized attention read over 75 far tokens, scaled by $\tanh(g)$. The scalar $g$ starts at zero so the expert starts with the near maps alone. Both blocks share visual K/V projections. State, noisy actions and time also enter the expert. All camera and language information reaches it through the forecasts.
 
 ## Joint objective
 
@@ -69,7 +69,7 @@ $$
 L=\frac{1}{24}\sum_{i=1}^{24}\mathrm{MSE}(v_i,A_i^*-\epsilon_i)+\frac{\lambda}{26}\sum_{i=1}^{26}D_i.
 $$
 
-Flow time is continuous and uniform. Two extra clean forecasts use demonstration actions at $\tau=1$ for visual supervision only. Flow gradients reach the Predictor and video LoRA. The parent visual weight starts at 11.10154. At step 50,300 the trainer recalibrates it once on eight training batches using the ratio of AdamW-preconditioned gradient norms for LoRA and Predictor.
+Flow time is continuous and uniform. Two extra clean forecasts use demonstration actions at $\tau=1$ for visual supervision only. Flow gradients reach the Predictor and video LoRA. The visual weight starts at 1. At step 600 the trainer calibrates it once on eight training batches using the ratio of AdamW-preconditioned gradient norms for LoRA and Predictor.
 
 ## Data
 
@@ -93,10 +93,15 @@ Every fourth update replaces two uniform samples with one such pair. The two exa
 
 ## Evaluation
 
-Every 10,000 updates we evaluate 128 disjoint LIBERO-90 windows and 40 development rollouts with fixed seeds. Near MAE, motion MSE and flow MSE retain the parent definitions. Far MAE at pure noise is reported separately for each horizon on the 122, 103 and 69 valid windows. The calibrated training weight can change, so compare raw components across runs. Benchmarking always uses text-only VLM prefill and both camera streams in V-JEPA.
+Every 10,000 updates we evaluate 128 disjoint LIBERO-90 windows and 40 development rollouts with fixed seeds. Near MAE, motion MSE and flow MSE use the same definitions as the earlier policy. Far MAE at pure noise is reported separately for each horizon on the 122, 103 and 69 valid windows. The calibrated training weight can change, so compare raw components across runs. Benchmarking always uses text-only VLM prefill and both camera streams in V-JEPA.
 
 | Step | Flow MSE ↓ | Near MAE ↓ | Motion MSE ↓ | Far MAE +16 / +32 / +64 ↓ | Development success / 40 |
 |---:|---:|---:|---:|---|---:|
+| 10,000 | — | — | — | — | — |
+| 20,000 | — | — | — | — | — |
+| 30,000 | — | — | — | — | — |
+| 40,000 | — | — | — | — | — |
+| 50,000 | — | — | — | — | — |
 | 60,000 | — | — | — | — | — |
 | 70,000 | — | — | — | — | — |
 | 80,000 | — | — | — | — | — |
@@ -107,14 +112,14 @@ The final checkpoint uses 50 official starts per task, five Euler steps and five
 
 | Policy | Spatial | Object | Goal | Long | Average |
 |---|---:|---:|---:|---:|---:|
-| [Parent at 50k](results/forecast-dual/README.md) | 75.0% | 95.2% | 57.8% | 44.4% | 68.1% |
-| Multiscale at 100k | — | — | — | — | — |
+| [Earlier policy at 50k](results/forecast-dual/README.md) | 75.0% | 95.2% | 57.8% | 44.4% | 68.1% |
+| Multiscale from scratch at 100k | — | — | — | — | — |
 
 **Rollout videos** · Pending evaluation. Each clip will identify the instruction, task and start.
 
 ## Run the experiment
 
-Use the parent [training recipe](recipes/README.md) and its final learned weights. The exact checkpoint is required locally and verified against SHA-256 `dba07fd855221ed0f2acfe8a0a7cca216b90cbc3defcfacca24ad6bcdce360b4`. No weights are bundled. The new run keeps all 130 learned tensors, adds one scalar gate and resets AdamW. The next 50,000 updates use batch 24, BF16, a 300-update warmup, peak learning rates of 2e-5 for LoRA and 4e-5 for the heads, then cosine decay to 10%. Use a fresh run directory. FFmpeg and ffprobe are required.
+Start with an empty output directory. The run uses 100,000 AdamW updates, batch 24, two microbatches of 12 and BF16. The first 600 updates warm up the learning rates to 1e-4 for LoRA and 2.2e-4 for the heads. A cosine schedule decays both rates to 10% at step 100,000. FFmpeg and ffprobe are required.
 
 ~~~bash
 python -m pip install -r requirements-recipes.txt
@@ -127,12 +132,13 @@ hf download mnmly/vjepa2.1-vit-base-384 model.safetensors \
 hf download OpenGVLab/InternVL3-1B-hf \
   --revision 014c0583a0d4bedf29fbe2dbff4f865eb998e171 --local-dir assets/internvl3-1b
 export ROOT="$PWD/data" PREPARED="$PWD/prepared" ASSETS="$PWD/assets"
-export OUT="$PWD/runs/multiscale" PARENT="$PWD/runs/rei/model-50000.pt"
-export BUDGET=multiscale PROTOCOL=openpi MICRO=4 DEVICE=cuda
+unset PARENT
+export OUT="$PWD/runs/multiscale-scratch"
+export BUDGET=multiscale-scratch PROTOCOL=openpi MICRO=12 DEVICE=cuda
 export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
 python -m recipes.prepare --download --root "$ROOT" --out "$PREPARED"
 python -m pytest -q
 bash recipes/run.sh
 ~~~
 
-Optimizer state is saved every 250 steps. Reuse this run directory for a compatible resume. The launcher checks the parent, backbone, data and settings before training.
+Optimizer state is saved after the first update, at calibration and every 250 steps. Reuse this run directory for a compatible resume. The launcher checks the frozen backbones, data and settings before training.

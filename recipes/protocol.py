@@ -20,7 +20,7 @@ class Budget:
     clip: float = 1.0
     drop_after: int = 0
     cosine_end: int = 0
-    transfer_step: int = 0
+    multiscale: bool = False
 
     def rates(self, step):
         if not 1 <= step <= self.steps:
@@ -38,9 +38,7 @@ class Budget:
 
 # These port the stated budgets. The model, horizon and joint loss stay REI-WAM.
 BUDGETS = {
-    "multiscale": Budget(
-        100000, 24, 300, 2e-5, 4e-5, cosine_end=50000, transfer_step=50000
-    ),
+    "multiscale-scratch": Budget(100000, 24, 600, 1e-4, 2.2e-4, multiscale=True),
     "rei": Budget(50000, 24, 300, 1e-4, 2.2e-4),
     "vjepa-policy": Budget(21360, 128, 1068, 1e-4, 1e-4, time="vjepa"),
     "openpi05": Budget(30000, 256, 10000, 5e-5, 5e-5, 1.0, "beta", 0.95, 1e-10),

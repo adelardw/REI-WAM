@@ -2,6 +2,10 @@
 
 The [completed four-suite run](../results/forecast-dual/README.md) trained one REI-WAM policy from fresh LoRA and head weights. It used both camera views from all four suites and the original demonstrations' instructions. It evaluated a fixed final checkpoint on all 2,000 official starts. This combines the joint data setup used by several open models with the REI-WAM compute budget.
 
+## Multiscale training from scratch
+
+Use `BUDGET=multiscale-scratch` and an empty output directory. This recipe keeps the pretrained V-JEPA and InternVL backbones frozen. It initializes the adapters, Predictor, action expert, optimizer and schedule at step zero. The first validation runs at 10,000 updates. See the [launch instructions](../README.md#run-the-experiment) for the full setup.
+
 ## Which settings transfer?
 
 The following flags select **adapted training budgets** for the same REI-WAM architecture. The reported experiment used the first row. Pick one budget per output directory. Running additional budgets consumes additional compute.

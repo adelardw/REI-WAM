@@ -7,7 +7,6 @@ from pathlib import Path
 from .data import HELD, SUITES, VIEWS, cache_key, digest, storage
 from .prepare import fetch, prompts
 
-PARENT_SHA = "dba07fd855221ed0f2acfe8a0a7cca216b90cbc3defcfacca24ad6bcdce360b4"
 VIDEO_SHA = "e89509a1d64dbd117b17d5c32a1d0b1892d3698d75249e4a001cb490ca7e4017"
 
 
@@ -103,7 +102,7 @@ def guard():
         Path(env["ROOT"]),
         Path(env["PREPARED"]),
         Path(env["ASSETS"]),
-        bool(budget.transfer_step),
+        budget.multiscale,
     )
     info = {
         "budget": env["BUDGET"],
@@ -116,10 +115,10 @@ def guard():
         "device": env["DEVICE"],
         "inputs": fingerprint,
     }
-    if budget.transfer_step:
-        if digest(Path(env["PARENT"])) != PARENT_SHA:
-            raise ValueError("Parent weights do not match the published 50k checkpoint")
-        info.update(parent=PARENT_SHA, image_rows=3)
+    if budget.multiscale:
+        if env.get("PARENT"):
+            raise ValueError("Unset PARENT for a fresh multiscale policy")
+        info.update(initialization="scratch", image_rows=3)
     bind_run(out, json.loads(json.dumps(info)))
     if (out / "config.json").exists():
         config = json.loads((out / "config.json").read_text())

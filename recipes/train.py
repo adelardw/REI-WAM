@@ -1,4 +1,4 @@
-"""One deterministic, restartable training stream. Only the multiscale recipe imports a parent checkpoint."""
+"""Train a new policy. Only a compatible checkpoint in this run may resume it."""
 
 import argparse
 import json
@@ -16,7 +16,7 @@ from rei_wam.training import optimizer_for
 
 from .batches import Windows, far_targets
 from .data import REVISION, SUITES, digest
-from .integrity import PARENT_SHA, write_json
+from .integrity import write_json
 from .protocol import BUDGETS
 
 
@@ -61,7 +61,7 @@ def compute(model, encoder, data, budget, step, micro, weight, probe=0, shuffle=
     noise = torch.randn(budget.batch, 8, 7, generator=gen, device="cpu").to(data.device)
     tau = draw_time(budget, gen).to(data.device)
     pictures = None
-    if budget.transfer_step:
+    if budget.multiscale:
         pictures = data.plan(rows, noise, tau, step + probe * 1000000)
     nclean = max(2, round(budget.batch / 12))
     totals = torch.zeros(3, device=data.device)
@@ -202,7 +202,7 @@ def load(args):
     sys.path.insert(0, str(args.assets.resolve() / "vjepa2"))
     enc = load_video(args.assets / "vision/model.safetensors").to(args.device)
     model = ForecastPolicy(
-        enc, multiscale=getattr(args, "budget", None) == "multiscale"
+        enc, multiscale=BUDGETS[getattr(args, "budget", "rei")].multiscale
     ).to(args.device)
     return enc, model
 
@@ -220,18 +220,16 @@ def train(args):
         group["betas"] = (0.9, budget.beta2)
         group["weight_decay"] = budget.decay
     reader = None
-    if budget.transfer_step:
+    if budget.multiscale:
         from rei_wam.internvl import WEIGHTS, InstructionReader
 
         path = args.assets / "internvl3-1b"
         if digest(path / "model.safetensors") != WEIGHTS:
             raise ValueError("Unexpected InternVL weights")
-        if args.parent is None or digest(args.parent) != PARENT_SHA:
-            raise ValueError("Expected the pinned 50k dual-camera parent")
         reader = InstructionReader(path, args.device)
     data = Windows(args.root, args.prepared, suites, args.device, reader)
     config = dict(
-        architecture="forecast-multiscale" if budget.transfer_step else "forecast-dual",
+        architecture="forecast-multiscale" if budget.multiscale else "forecast-dual",
         recipe=digest(args.run / "recipe.json")
         if (args.run / "recipe.json").exists()
         else None,
@@ -246,9 +244,12 @@ def train(args):
         schedule=asdict(budget),
         **data.stats,
     )
-    if budget.transfer_step:
+    if budget.multiscale:
         config.update(
-            parent=PARENT_SHA, vlm=WEIGHTS, image_rows=3, pair_count=len(data.pairs)
+            initialization="scratch",
+            vlm=WEIGHTS,
+            image_rows=3,
+            pair_count=len(data.pairs),
         )
     args.run.mkdir(parents=True, exist_ok=True)
     config_path = args.run / "config.json"
@@ -266,23 +267,34 @@ def train(args):
         opt.load_state_dict(state["optimizer"])
         start, weight = state["step"], state["weight"]
         del state
-    elif budget.transfer_step:
-        weights = torch.load(args.parent, map_location="cpu", weights_only=True)
-        if "expert.far_gate" in weights:
-            raise ValueError("Unexpected multiscale parent")
-        model.restore({**weights, "expert.far_gate": torch.zeros(())})
-        start, weight = budget.transfer_step, 11.101537400070404
-    if start > args.until or args.until <= budget.transfer_step:
+    if start > args.until:
         raise ValueError("Cannot rewind latest checkpoint")
+    if budget.multiscale:
+        if start == 0:
+            up = [block.attn.qkv.up.weight for block in model.blocks]
+            if opt.state or any(torch.count_nonzero(w).item() for w in up):
+                raise ValueError("Expected fresh AdamW and zero initial LoRA updates")
+        print(
+            json.dumps(
+                {
+                    "event": "resume" if start else "scratch",
+                    "step": start,
+                    "adam_states": len(opt.state),
+                    "trainable": sum(
+                        p.numel() for p in model.parameters() if p.requires_grad
+                    ),
+                    "weight": weight,
+                }
+            ),
+            flush=True,
+        )
     model.train()
     enc.eval()
     t0 = time.monotonic()
     weights = args.run / f"model-{args.until}.pt"
     for step in range(start + 1, args.until + 1):
         torch.manual_seed(step + 1912)
-        for group, lr in zip(
-            opt.param_groups, budget.rates(step - budget.transfer_step)
-        ):
+        for group, lr in zip(opt.param_groups, budget.rates(step)):
             group["lr"] = lr
         opt.zero_grad(set_to_none=True)
         totals = compute(
@@ -295,7 +307,7 @@ def train(args):
             weight,
             shuffle=args.budget == "fastwam",
         )
-        torch.nn.utils.clip_grad_norm_(
+        grad_norm = torch.nn.utils.clip_grad_norm_(
             model.parameters(), budget.clip, error_if_nonfinite=True
         )
         opt.step()
@@ -306,6 +318,8 @@ def train(args):
                     {
                         "event": "train",
                         "step": step,
+                        "lr": [group["lr"] for group in opt.param_groups],
+                        "grad_norm_before_clip": float(grad_norm),
                         "flow": f,
                         "mae": z,
                         "motion": d,
@@ -316,15 +330,16 @@ def train(args):
                 ),
                 flush=True,
             )
-        if budget.transfer_step and step == start + 1 and args.device == "cuda":
+        if budget.multiscale and step == start + 1 and args.device == "cuda":
             peak = torch.cuda.max_memory_reserved() / 2**30
             print(json.dumps({"event": "memory", "reserved_gib": peak}), flush=True)
             if peak > 22:
                 raise RuntimeError("Reduce microbatch before proceeding on this GPU")
-        if step == budget.transfer_step + max(300, budget.warmup):
+        if step == max(300, budget.warmup):
             weight = calibrate(model, enc, data, opt, budget, args.micro)
         if step % 250 == 0 or step in (
-            budget.transfer_step + max(300, budget.warmup),
+            1,
+            max(300, budget.warmup),
             args.until,
         ):
             save(
@@ -350,7 +365,7 @@ def train(args):
                 data,
                 args.micro,
                 weight,
-                data.validation_far(args.run) if budget.transfer_step else None,
+                data.validation_far(args.run) if budget.multiscale else None,
             ),
         )
         print(json.dumps(report), flush=True)
@@ -362,7 +377,6 @@ def main():
     for arg in ("assets", "prepared", "root", "run"):
         p.add_argument("--" + arg, type=Path, required=True)
     p.add_argument("--budget", choices=BUDGETS, default="rei")
-    p.add_argument("--parent", type=Path)
     p.add_argument("--suite", choices=SUITES)
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     p.add_argument("--micro", type=int, default=4)

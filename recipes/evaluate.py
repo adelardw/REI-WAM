@@ -16,7 +16,7 @@ from rei_wam.history import robot_state
 
 from .data import SUITES, Episodes, digest, memory
 from .integrity import VIDEO_SHA, check_weights, read_trials, write_json
-from .protocol import PROTOCOLS
+from .protocol import BUDGETS, PROTOCOLS
 from .train import load
 
 
@@ -136,7 +136,7 @@ def report(rows, expected):
 def evaluate(args):
     config = json.loads((args.run / "config.json").read_text())
     args.budget = config["budget"]
-    multi = args.budget == "multiscale"
+    multi = BUDGETS[args.budget].multiscale
     if config["architecture"] != ("forecast-multiscale" if multi else "forecast-dual"):
         raise ValueError("Expected new two-camera policy")
     spec = PROTOCOLS[args.protocol]

@@ -1,4 +1,4 @@
-"""Invariants for the warm start, prefix positions and far supervision."""
+"""Invariants for the fresh policy, prefix positions and far supervision."""
 
 import unittest
 from types import SimpleNamespace
@@ -7,6 +7,7 @@ import numpy as np
 import torch
 
 from recipes.batches import Windows, far_indices
+from recipes.protocol import BUDGETS
 from rei_wam.forecast import Forecast, ForecastExpert, errors
 from rei_wam.internvl import shift_keys
 
@@ -14,6 +15,16 @@ from rei_wam.internvl import shift_keys
 class MultiscaleTests(unittest.TestCase):
     def setUp(self):
         torch.manual_seed(55)
+
+    def test_scratch_lr_uses_all_updates(self):
+        budget = BUDGETS["multiscale-scratch"]
+        self.assertTrue(budget.multiscale)
+        self.assertEqual((budget.steps, budget.warmup, budget.batch), (100000, 600, 24))
+        peak = np.array([1e-4, 2.2e-4])
+        np.testing.assert_allclose(budget.rates(1), peak / 600)
+        np.testing.assert_allclose(budget.rates(600), peak)
+        np.testing.assert_allclose(budget.rates(50300), peak * 0.55)
+        np.testing.assert_allclose(budget.rates(100000), peak * 0.1)
 
     def test_constant_prefix_shift(self):
         keys = torch.randn(2, 12, 2, 6, 64)
