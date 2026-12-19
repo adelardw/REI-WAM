@@ -4,7 +4,7 @@
 
 Can the robot choose a better first movement when it predicts where the scene will be in 3.2 seconds? REI-WAM observes four RGB frames from each of two cameras, four robot states and a language instruction. A shared Predictor forecasts seven feature maps of the external view. A flow-matching Action DiT uses those maps to refine eight commands and executes five before the next observation.
 
-**Training from scratch** · All REI-WAM adapters, the Predictor and the Action DiT start from their own initialization. V-JEPA and InternVL keep their frozen pretrained weights. The [earlier dual-camera policy](results/forecast-dual/README.md) reached **68.1% (1,362/2,000)**. Its weights and optimizer are excluded from this run. The new policy has no reported rollout score yet.
+**Training from scratch** · All REI-WAM adapters, the Predictor and the Action DiT start from their own initialization. V-JEPA and InternVL keep their frozen pretrained weights. The [earlier dual-camera policy](results/forecast-dual/README.md) reached **68.1% (1,362/2,000)**. Its weights and optimizer are excluded from this run. At 80k updates the new policy reached **82.15% (1,643/2,000)** on the [full evaluation](#full-openpi-evaluation).
 
 ## Architecture
 
@@ -93,29 +93,34 @@ Every fourth update replaces two uniform samples with one such pair. The two exa
 
 ## Evaluation
 
-Every 10,000 updates we evaluate 128 disjoint LIBERO-90 windows and 40 development rollouts with fixed seeds. Near MAE, motion MSE and flow MSE use the same definitions as the earlier policy. Far MAE at pure noise is reported separately for each horizon on the 122, 103 and 69 valid windows. The calibrated training weight can change, so compare raw components across runs. Benchmarking always uses text-only VLM prefill and both camera streams in V-JEPA.
+This run used InternVL3-1B for instruction prefill, two camera streams in V-JEPA and an action-conditioned predictor with near and far forecasts. Both checkpoints come from the same training run. These scores measure execution on familiar tasks.
 
-| Step | Flow MSE ↓ | Near MAE ↓ | Motion MSE ↓ | Far MAE +16 / +32 / +64 ↓ | Development success / 40 |
-|---:|---:|---:|---:|---|---:|
-| 10,000 | — | — | — | — | — |
-| 20,000 | — | — | — | — | — |
-| 30,000 | — | — | — | — | — |
-| 40,000 | — | — | — | — | — |
-| 50,000 | — | — | — | — | — |
-| 60,000 | — | — | — | — | — |
-| 70,000 | — | — | — | — | — |
-| 80,000 | — | — | — | — | — |
-| 90,000 | — | — | — | — | — |
-| 100,000 | — | — | — | — | — |
+### Full OpenPI evaluation
 
-The final checkpoint uses 50 official starts per task, five Euler steps and five executed commands. A separate Spatial language test uses matched initializations and paraphrases.
+Each of the 40 tasks used 50 supplied initial states. The policy generated eight commands with five Euler steps and executed up to five commands before replanning. Success was measured by the simulator.
 
-| Policy | Spatial | Object | Goal | Long | Average |
+| Checkpoint | Spatial | Object | Goal | Long | Overall |
 |---|---:|---:|---:|---:|---:|
-| [Earlier policy at 50k](results/forecast-dual/README.md) | 75.0% | 95.2% | 57.8% | 44.4% | 68.1% |
-| Multiscale from scratch at 100k | — | — | — | — | — |
+| 80k | 460/500 (92.0%) | 472/500 (94.4%) | 394/500 (78.8%) | 317/500 (63.4%) | **1,643/2,000 (82.15%)** |
 
-**Rollout videos** · Pending evaluation. Each clip will identify the instruction, task and start.
+[Episode outcomes](results/multiscale/openpi-80000.csv) · [Protocol and checkpoint hash](results/multiscale/openpi-80000.json)
+
+### Paired development check at 100k
+
+This smaller macOS evaluation used one fresh reset per task. The two runs matched on the instruction, noise seed and initial camera and robot state hashes. The number of executed commands per decision stayed fixed at five.
+
+| Euler steps | Spatial | Object | Goal | Long | Overall |
+|---|---:|---:|---:|---:|---:|
+| 1 | 10/10 | 10/10 | 9/10 | 8/10 | **37/40 (92.5%)** |
+| 5 | 10/10 | 10/10 | 8/10 | 6/10 | **34/40 (85.0%)** |
+
+Three starts succeeded only with one Euler step and none only with five. The sample is too small to establish an advantage (two-sided exact McNemar p = 0.25). The different start sets prevent a direct comparison with the full 80k score.
+
+[Paired outcomes](results/multiscale/dev-100000.csv) · [Checkpoint hash and counts](results/multiscale/dev-100000.json)
+
+The archived multiscale validation loss used five fixed flow times and omitted the far-horizon term from the total. We exclude it from training-loss comparisons. These rollout scores use simulator outcomes independently of the loss calculation.
+
+**Rollout videos** · Pending. Each clip will identify the instruction, task and start.
 
 ## Run the experiment
 

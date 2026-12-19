@@ -1,0 +1,52 @@
+{
+  "checkpoint": "8d9a9a3262dc9d8f60ee90a87c9e38ced0e1a83c9965c553d9068743e1022346",
+  "device": "mps",
+  "protocol": "dev",
+  "matched_local_starts": 40,
+  "libero_spatial": {
+    "n": 10,
+    "one": 10,
+    "five": 10,
+    "only_one": 0,
+    "only_five": 0,
+    "both": 10,
+    "neither": 0
+  },
+  "libero_object": {
+    "n": 10,
+    "one": 10,
+    "five": 10,
+    "only_one": 0,
+    "only_five": 0,
+    "both": 10,
+    "neither": 0
+  },
+  "libero_goal": {
+    "n": 10,
+    "one": 9,
+    "five": 8,
+    "only_one": 1,
+    "only_five": 0,
+    "both": 8,
+    "neither": 1
+  },
+  "libero_10": {
+    "n": 10,
+    "one": 8,
+    "five": 6,
+    "only_one": 2,
+    "only_five": 0,
+    "both": 6,
+    "neither": 2
+  },
+  "all": {
+    "n": 40,
+    "one": 37,
+    "five": 34,
+    "only_one": 3,
+    "only_five": 0,
+    "both": 34,
+    "neither": 3
+  },
+  "mcnemar_exact_two_sided_p": 0.25
+}

@@ -1,0 +1,47 @@
+{
+  "sha256": "8d414d28f4daab72e71e83552a94d4dee4cd98caf314e1f50131526a907bb570",
+  "config": "473e10572b01fc2d136bcc1f98777d53b73d9c708842ac960554bebaafe103c1",
+  "device": "cuda",
+  "protocol": "openpi",
+  "execute": 5,
+  "euler": 5,
+  "supplied": true,
+  "reverse": false,
+  "step": 80000,
+  "settings": {
+    "trials": 50,
+    "execute": 5,
+    "euler": 5,
+    "limits": [
+      220,
+      280,
+      300,
+      520
+    ],
+    "seed": 7,
+    "supplied": true
+  },
+  "scores": {
+    "libero_spatial/original": {
+      "successes": 460,
+      "trials": 500,
+      "rate": 0.92
+    },
+    "libero_object/original": {
+      "successes": 472,
+      "trials": 500,
+      "rate": 0.944
+    },
+    "libero_goal/original": {
+      "successes": 394,
+      "trials": 500,
+      "rate": 0.788
+    },
+    "libero_10/original": {
+      "successes": 317,
+      "trials": 500,
+      "rate": 0.634
+    },
+    "four_suite_mean": 0.8215
+  }
+}
