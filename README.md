@@ -28,7 +28,7 @@ The forecast is fixed for the current observation, instruction and state. Differ
 | 60,000 | 0.51984 | 0.23536 | 0.05754 | 2.52915 | 29/40 (72.5%) |
 | 70,000 | 0.54234 | 0.23447 | 0.05756 | 2.54559 | 32/40 (80.0%) |
 | 80,000 | 0.58940 | 0.23369 | 0.05753 | 2.58718 | 29/40 (72.5%) |
-| 90,000 | — | — | — | — | — |
+| 90,000 | 0.64251 | 0.23344 | 0.05750 | 2.63837 | 34/40 (85.0%) |
 | 100,000 | — | — | — | — | — |
 
 Dashes indicate pending verification. Development success covers one start per familiar task. Full familiar and LIBERO-90 rollout scores are pending. Earlier experiments in other result directories belong to their original architectures.
@@ -39,7 +39,7 @@ $$
 L=L_{flow}+\lambda(L_{near}+0.2L_{far,masked}+L_{motion}).
 $$
 
-The visual weight changed from 1 at 10k to approximately 6.86 at 20k. Compare individual loss components across calibration. From 50k through 80k, Flow MSE increased at every check. Familiar development success rose from 26/40 to 32/40 by 70k and fell to 29/40 at 80k. One start per task is insufficient to establish a reliable change in rollout performance. These metrics cover different tasks and measure different behavior.
+The visual weight changed from 1 at 10k to approximately 6.86 at 20k. Compare individual loss components across calibration. From 50k through 90k, Flow MSE increased at every check. Familiar development success rose from 26/40 to 32/40 by 70k, fell to 29/40 at 80k and reached 34/40 at 90k. One start per task is insufficient to establish a reliable change in rollout performance. These metrics cover different tasks and measure different behavior.
 
 The deployed snapshot is at `dada989`. Its original validation omitted distant targets and evaluated a fixed time grid. This table uses corrected offline replay. The branch now also corrects the single-draw validation path. Training updates are unchanged.
 
