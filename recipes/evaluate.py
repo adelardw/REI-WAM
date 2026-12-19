@@ -137,7 +137,7 @@ def evaluate(args):
     config = json.loads((args.run / "config.json").read_text())
     args.budget = config["budget"]
     multi = BUDGETS[args.budget].multiscale
-    if config["architecture"] != ("forecast-multiscale" if multi else "forecast-dual"):
+    if config["architecture"] != ("static-z384-multiscale" if multi else "static-z384-dual"):
         raise ValueError("Expected new two-camera policy")
     spec = PROTOCOLS[args.protocol]
     suites = config["suites"]

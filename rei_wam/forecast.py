@@ -1,4 +1,4 @@
-"""An action-conditioned forecast, updated at every flow evaluation."""
+"""Single context-only prediction, shared by every action flow evaluation."""
 
 import torch
 from torch import nn
@@ -29,19 +29,8 @@ class Forecast(Predictor):
         if multiscale:
             self.register_buffer("far_positions", far_positions(), persistent=False)
         self.wrist = nn.Parameter(torch.randn(1, 1, 384) * 0.02)
-        self.command = nn.Linear(7, 384)
-        self.time = nn.Linear(1, 384, bias=False)
-        self.register_buffer("slots", position(torch.arange(8), 384), persistent=False)
-        self.q_norm = nn.LayerNorm(384)
-        self.kv_norm = nn.LayerNorm(384)
-        self.read = nn.MultiheadAttention(384, 8, batch_first=True)
-        # True blocks a command in MultiheadAttention. Map h reads commands 1..2h.
-        blocked = torch.arange(8)[None, :] // 2 > torch.arange(400)[:, None] // 100
-        if multiscale:
-            blocked = F.pad(blocked, (0, 0, 0, 75), value=False)
-        self.register_buffer("blocked", blocked, persistent=False)
 
-    def prepare(self, views, state):
+    def forward(self, views, state):
         main, wrist = views.unbind(1)
         memory = torch.cat(
             (
@@ -58,63 +47,104 @@ class Forecast(Predictor):
                 h = block(h, memory)
             return h
 
-        near = decode(self.positions[200:])
-        if self.multiscale:
-            return torch.cat([near, decode(self.far_positions)], dim=1)
-        return near
+        near = self.norm(decode(self.positions[200:])).reshape(len(state), 4, 100, 384)
+        if not self.multiscale:
+            return near
+        far = self.norm(decode(self.far_positions)).reshape(len(state), 3, 25, 384)
+        return near, far
 
-    def forward(self, h, x, tau):
-        t = tau.reshape(-1, 1, 1)
-        kv = self.kv_norm(self.command(x) + self.slots + self.time(t))
-        delta = self.read(
-            self.q_norm(h), kv, kv, attn_mask=self.blocked, need_weights=False
-        )[0]
-        z = self.out(self.norm(h + t * delta))
-        near = z[:, :400].reshape(len(h), 4, 100, 768)
-        if self.multiscale:
-            return near, z[:, 400:].reshape(len(h), 3, 25, 768)
-        return near
+    def visual(self, z):
+        """Training target space only. The expert reads the 384-d hidden maps."""
+        return tuple(self.out(v) for v in z) if isinstance(z, tuple) else self.out(z)
 
 
 def heads(x):
     return x.unflatten(-1, (12, 64)).transpose(1, 2)
 
 
+class ExpertDropout(nn.Module):
+    """Inverted dropout with a private stream reset once per optimizer step."""
+
+    def __init__(self):
+        super().__init__()
+        self.p = 0.0
+        self.rng = None
+
+    def begin_step(self, p, seed, device):
+        if not 0 <= p < 1:
+            raise ValueError("Invalid FFN dropout probability")
+        self.p = p
+        if p:
+            if self.rng is None or self.rng.device != device:
+                self.rng = torch.Generator(device=device)
+            self.rng.manual_seed(seed)
+
+    def forward(self, x):
+        if not self.training or not self.p:
+            return x
+        keep = torch.rand(x.shape, device=x.device, generator=self.rng) >= self.p
+        return x * keep / (1 - self.p)
+
+
 class ForecastExpert(ActionDiT):
     """Only forecast maps, noisy actions, time and state reach the expert."""
 
-    def __init__(self, multiscale=False):
-        super().__init__()
+    def __init__(self, multiscale=False, *, width=256):
+        super().__init__(width=width)
         if multiscale:
             self.far_gate = nn.Parameter(torch.zeros(()))
-        self.kv = nn.Linear(768, 1536, bias=False)
+        self.kv = nn.Linear(384, 1536, bias=False)
+        self.time[1] = nn.Sequential(self.time[1], nn.Dropout(0.05))
+        self.ffn_dropout = ExpertDropout()
+        self.residual_dropout = nn.Dropout(0.0)
         # True permits a patch in scaled_dot_product_attention.
         local = torch.arange(8)[:, None] // 2 == torch.arange(400)[None, :] // 100
         for i, block in enumerate(self.blocks):
             block.cross.visible = local if i == 0 else torch.ones_like(local)
+            # Preserve ff.0 and ff.2 checkpoint keys. Each call draws a new mask.
+            block.ff[1] = nn.Sequential(block.ff[1], self.ffn_dropout)
 
-    def forward(self, x, tau, z, states):
-        far = None
-        if isinstance(z, tuple):
-            z, far = z
-        z = F.layer_norm(z.flatten(1, 2), (768,))
-        k, v = map(heads, self.kv(z).chunk(2, dim=-1))
+    def set_dropout(self, *, attention, residual):
+        if not (0 <= attention < 1 and 0 <= residual < 1):
+            raise ValueError("Dropout probabilities must be in [0, 1)")
+        for block in self.blocks:
+            block.self_attn.dropout = attention
+        self.residual_dropout.p = residual
+
+    def context(self, z, states):
+        near, far = z if isinstance(z, tuple) else (z, None)
+        maps = near.flatten(1, 2)
+        if far is not None:
+            maps = torch.cat((maps, far.flatten(1, 2)), dim=1)
+        k, v = map(heads, self.kv(maps).chunk(2, dim=-1))
         history = self.state_norm(self.state_proj(states) + self.state_pos)
+        return k, v, history
+
+    def forward(self, x, tau, context):
+        keys, values, history = context
+        k, v = keys[:, :, :400], values[:, :, :400]
         angles = tau.view(-1, 1) * self.freq
         time = self.time(torch.cat([angles.cos(), angles.sin()], dim=-1))
         x = self.noisy(x) + self.chunk
         for i, block in enumerate(self.blocks):
             q = block.before_self(x, time)
             memory = torch.cat((history, q), dim=1)
-            x = x + block.self_attn(q, memory, memory, need_weights=False)[0]
+            update = block.self_attn(q, memory, memory, need_weights=False)[0]
+            x = x + self.residual_dropout(update)
+
+            # Functional SDPA needs an explicit zero in eval mode, unlike MHA.
+            p = block.self_attn.dropout if self.training else 0.0
             q = heads(block.cross.q_proj(block.before_cross(x, time)))
-            y = F.scaled_dot_product_attention(q, k, v, attn_mask=block.cross.visible)
-            if i == 1 and far is not None:
-                pooled = F.layer_norm(far.flatten(1, 2), (768,))
-                fk, fv = map(heads, self.kv(pooled).chunk(2, dim=-1))
-                y = y + self.far_gate.tanh() * F.scaled_dot_product_attention(q, fk, fv)
-            x = x + block.cross.out_proj(y.transpose(1, 2).flatten(2))
-            x = x + block.ff(block.before_ff(x, time))
+            y = F.scaled_dot_product_attention(
+                q, k, v, attn_mask=block.cross.visible, dropout_p=p
+            )
+            if i == 1 and keys.size(2) > 400:
+                fk, fv = keys[:, :, 400:], values[:, :, 400:]
+                far_update = F.scaled_dot_product_attention(q, fk, fv, dropout_p=p)
+                y = y + self.far_gate.tanh() * far_update
+            update = block.cross.out_proj(y.transpose(1, 2).flatten(2))
+            x = x + self.residual_dropout(update)
+            x = x + self.residual_dropout(block.ff(block.before_ff(x, time)))
         return self.out(self.final_norm(x, time))
 
 
@@ -138,10 +168,10 @@ def errors(z, target):
 
 
 class ForecastPolicy(ConditionedVideo):
-    def __init__(self, encoder, multiscale=False):
+    def __init__(self, encoder, multiscale=False, *, expert_width=256):
         super().__init__(encoder)
         self.predictor = Forecast(multiscale)
-        self.expert = ForecastExpert(multiscale)
+        self.expert = ForecastExpert(multiscale, width=expert_width)
 
     def prepare(self, frames, prefix, states):
         """Two independent V-JEPA calls batched together. Share text and weights."""
@@ -154,43 +184,30 @@ class ForecastPolicy(ConditionedVideo):
         views = self.observe(frames.flatten(0, 1))
         text = tuple(t.repeat_interleave(2, dim=0) for t in prefix)
         z = self.encode(views, text).unflatten(0, (len(frames), 2))
-        return self.predictor.prepare(z, states)
+        return self.predictor(z, states)
 
-    def losses(self, h, states, actions, targets, noise, tau, clean=0):
-        """Per-example losses. Additional clean rows are visual supervision only."""
-        if not 0 <= clean <= len(h) or tau.shape != (len(h),):
-            raise ValueError("Invalid endpoint count or flow time shape")
-        if not torch.all((tau >= 0) & (tau < 1)):
-            raise ValueError("The expert must only see flow times in [0,1)")
+    def losses(self, z, states, actions, targets, noise, tau):
+        if tau.shape != (len(states),) or not torch.all((tau >= 0) & (tau < 1)):
+            raise ValueError("Invalid flow time")
         x, v = self.apply_noise(actions, noise, tau)
-        z = self.predictor(h, x, tau)
-        pred = self.expert(x, tau, z, states)
+        pred = self.expert(x, tau, self.expert.context(z, states))
         flow = (pred.float() - v.float()).square().mean((1, 2))
-        visual = errors(z, targets)
-        if clean:
-            end = self.predictor(h[:clean], actions[:clean], tau.new_ones(clean))
-            subset = (
-                tuple(t[:clean] for t in targets)
-                if isinstance(targets, tuple)
-                else targets[:clean]
-            )
-            visual = torch.cat([visual, errors(end, subset)])
-        return flow, visual
+        return flow, errors(self.predictor.visual(z), targets)
 
-    def forward(self, frames, prefix, states, actions, targets, noise, tau, clean=0):
-        h = self.prepare(frames, prefix, states)
-        return self.losses(h, states, actions, targets, noise, tau, clean)
+    def forward(self, frames, prefix, states, actions, targets, noise, tau):
+        z = self.prepare(frames, prefix, states)
+        return self.losses(z, states, actions, targets, noise, tau)
 
     @torch.no_grad()
     def sample(self, frames, prefix, states, noise, steps=5, reverse=False):
         if steps < 1:
             raise ValueError("Expected a positive integration step count")
-        h = self.prepare(frames, prefix, states)
+        z = self.prepare(frames, prefix, states)
+        if reverse:
+            z = tuple(t.flip(1) for t in z) if isinstance(z, tuple) else z.flip(1)
+        context = self.expert.context(z, states)
         x = noise
         for j in range(steps):
             tau = x.new_full((len(x),), j / steps)
-            z = self.predictor(h, x, tau)
-            if reverse:
-                z = tuple(t.flip(1) for t in z) if isinstance(z, tuple) else z.flip(1)
-            x = x + self.expert(x, tau, z, states) / steps
+            x = x + self.expert(x, tau, context) / steps
         return x

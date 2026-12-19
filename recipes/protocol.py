@@ -1,6 +1,6 @@
 """Adapted training budgets and named LIBERO evaluation protocols."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import cos, pi
 
 from .data import SUITES
@@ -36,6 +36,26 @@ class Budget:
         return self.lora_lr * factor, self.head_lr * factor
 
 
+LAJEPA = "multiscale-lajepa"
+EXPERT_DROPOUT = "multiscale-dropout"
+COMPACT_EXPERT = "multiscale-compact"
+COMPACT_LOW_LR = "multiscale-compact-1e-6"
+COMPACT_BUDGETS = (COMPACT_EXPERT, COMPACT_LOW_LR)
+FULL_WARMUP = "multiscale-full-48"
+REGULARIZED = (*COMPACT_BUDGETS, FULL_WARMUP)
+COMPACT_WIDTH = 192
+ATTENTION_PROBABILITY = 0.05
+RESIDUAL_PROBABILITY = 0.02
+FFN_PROBABILITY = 0.02
+# Reuse the reference run's train-only gradient calibration to isolate augmentation.
+# Reference config SHA256 473e10572b01fc2d136bcc1f98777d53b73d9c708842ac960554bebaafe103c1
+REFERENCE_WEIGHT = 8.455189241912837
+
+
+def visual_weight(budget_name, calibrated):
+    return REFERENCE_WEIGHT if budget_name == LAJEPA else calibrated
+
+
 # These port the stated budgets. The model, horizon and joint loss stay REI-WAM.
 BUDGETS = {
     "multiscale-scratch": Budget(100000, 24, 600, 1e-4, 2.2e-4, multiscale=True),
@@ -48,6 +68,16 @@ BUDGETS = {
     "fastwam": Budget(10 * (259917 // 128), 128, 300, 1e-4, 1e-4),
     "oft": Budget(150000, 64, 1, 5e-4, 5e-4, drop_after=100000),
 }
+
+
+# Keep the schedule (including time sampling) identical.
+BUDGETS[LAJEPA] = BUDGETS["multiscale-scratch"]
+BUDGETS[EXPERT_DROPOUT] = BUDGETS["multiscale-scratch"]
+BUDGETS[COMPACT_EXPERT] = BUDGETS["multiscale-scratch"]
+BUDGETS[COMPACT_LOW_LR] = replace(BUDGETS[COMPACT_EXPERT], lora_lr=1e-6, head_lr=1e-6)
+
+
+BUDGETS[FULL_WARMUP] = Budget(100000, 48, 20000, 6e-5, 6e-5, multiscale=True)
 
 
 @dataclass(frozen=True)

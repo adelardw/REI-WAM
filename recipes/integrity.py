@@ -118,7 +118,7 @@ def guard():
     if budget.multiscale:
         if env.get("PARENT"):
             raise ValueError("Unset PARENT for a fresh multiscale policy")
-        info.update(initialization="scratch", image_rows=3)
+        info.update(initialization="scratch", image_rows=budget.batch // 8)
     bind_run(out, json.loads(json.dumps(info)))
     if (out / "config.json").exists():
         config = json.loads((out / "config.json").read_text())

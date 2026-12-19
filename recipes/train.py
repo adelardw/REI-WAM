@@ -17,7 +17,49 @@ from rei_wam.training import optimizer_for
 from .batches import Windows, far_targets
 from .data import REVISION, SUITES, digest
 from .integrity import write_json
-from .protocol import BUDGETS
+from .protocol import BUDGETS, LAJEPA, REFERENCE_WEIGHT, visual_weight
+from .protocol import EXPERT_DROPOUT, FFN_PROBABILITY
+from .protocol import (
+    ATTENTION_PROBABILITY,
+    COMPACT_BUDGETS,
+    COMPACT_LOW_LR,
+    COMPACT_WIDTH,
+    REGULARIZED,
+    FULL_WARMUP,
+    RESIDUAL_PROBABILITY,
+)
+
+FFN_SEED_OFFSET = 10_000_000
+
+
+def configure_dropout(model, budget_name, step):
+    if budget_name not in (EXPERT_DROPOUT, *REGULARIZED):
+        return
+    active = step > BUDGETS[budget_name].warmup
+    model.expert.ffn_dropout.begin_step(
+        FFN_PROBABILITY if active else 0.0,
+        seed=FFN_SEED_OFFSET + step,
+        device=model.expert.kv.weight.device,
+    )
+    if budget_name in REGULARIZED:
+        model.expert.set_dropout(
+            attention=ATTENTION_PROBABILITY if active else 0.0,
+            residual=RESIDUAL_PROBABILITY if active else 0.0,
+        )
+
+
+@torch.no_grad()
+def module_grad_norms(model):
+    """Measure the accumulated gradients before global clipping."""
+    groups = {f"lora_{i}": block.attn.qkv for i, block in enumerate(model.blocks, 1)}
+    groups.update(predictor=model.predictor, expert=model.expert)
+    norms = []
+    for module in groups.values():
+        values = [p.grad.norm() for p in module.parameters() if p.grad is not None]
+        if not values:
+            raise RuntimeError("Missing gradients in a trainable module")
+        norms.append(torch.stack(values).norm())
+    return dict(zip(groups, torch.stack(norms).tolist()))
 
 
 def save(path, obj):
@@ -61,21 +103,28 @@ def compute(model, encoder, data, budget, step, micro, weight, probe=0, shuffle=
     noise = torch.randn(budget.batch, 8, 7, generator=gen, device="cpu").to(data.device)
     tau = draw_time(budget, gen).to(data.device)
     pictures = None
+    observations = [] if getattr(data, "augment_observations", False) else None
     if budget.multiscale:
-        pictures = data.plan(rows, noise, tau, step + probe * 1000000)
-    nclean = max(2, round(budget.batch / 12))
+        # Eight calibration probes must sample two paired updates, like training.
+        stride = 1000001 if budget == BUDGETS[FULL_WARMUP] else 1000000
+        pictures = data.plan(rows, noise, tau, step + probe * stride, observations)
     totals = torch.zeros(3, device=data.device)
     if probe:
         params = [p for p in model.parameters() if p.requires_grad]
         buffers = [[torch.zeros_like(p) for p in params] for _ in range(2)]
     for start in range(0, budget.batch, micro):
         sub = slice(start, start + micro)
-        clean = min(micro, max(0, nclean - start))
         with mixed(data.device):
-            batch = data.get(rows[sub], encoder, pictures=pictures, offset=start)
-            fm, vis = model(**batch, noise=noise[sub], tau=tau[sub], clean=clean)
+            batch = data.get(
+                rows[sub],
+                encoder,
+                pictures=pictures,
+                offset=start,
+                observations=observations,
+            )
+            fm, vis = model(**batch, noise=noise[sub], tau=tau[sub])
         a = fm.sum() / budget.batch
-        z = vis.sum(dim=0) / (budget.batch + nclean)
+        z = vis.sum(dim=0) / (budget.batch)
         totals += torch.cat((a.detach()[None], z.detach()))
         if probe:
             for i, loss in enumerate([a, z.sum()]):
@@ -126,13 +175,13 @@ def calibrate(model, encoder, data, opt, budget, micro):
 
 @torch.no_grad()
 def validate(model, encoder, data, micro, weight, far_labels=None):
-    """Fixed common noise. Separate closed-end visual check from the five Euler times."""
+    """Fixed common noise. Same forecast at all five Euler times."""
     model.eval()
     n = len(data.ids)
     noise = torch.randn(n, 8, 7, generator=torch.Generator().manual_seed(2027)).to(
         data.device
     )
-    sums = torch.zeros(6, 3, dtype=torch.float64)
+    sums = torch.zeros(5, 3, dtype=torch.float64)
     distant = torch.zeros(3, dtype=torch.float64)
     for start in range(0, n, micro):
         ids = np.arange(start, min(start + micro, n))
@@ -148,7 +197,7 @@ def validate(model, encoder, data, micro, weight, far_labels=None):
                 )
                 mask = torch.as_tensor(valid[ids], device=data.device)
                 y = far_targets(encoder, frames, mask)
-                _, far = model.predictor(h, noise[ids], states.new_zeros(len(ids)))
+                _, far = model.predictor.visual(h)
                 gap = (far.float() - y).abs().mean((2, 3))
                 distant += gap.masked_fill(~mask, 0).sum(0).cpu()
             for i in range(5):
@@ -160,15 +209,11 @@ def validate(model, encoder, data, micro, weight, far_labels=None):
                     batch["targets"],
                     noise[ids],
                     t,
-                    clean=len(ids) if i == 0 else 0,
                 )
                 sums[i, 0] += flow.sum().cpu()
                 sums[i, 1:] += visual[: len(ids)].sum(0).cpu()
-                if i == 0:
-                    sums[5, 1:] += visual[len(ids) :].sum(0).cpu()
     means = sums / n
     fm, mae, motion = means[:5].mean(0).tolist()
-    clean = means[5, 1:].sum().item()
     if not torch.isfinite(means).all():
         raise ValueError("Nonfinite validation")
     model.train()
@@ -186,10 +231,10 @@ def validate(model, encoder, data, micro, weight, far_labels=None):
         **extra,
         "episodes": n,
         "flow": fm,
+        "flow_by_tau": means[:5, 0].tolist(),
         "video_mae": mae,
         "motion_mse": motion,
-        "clean_visual": clean,
-        "loss": fm + weight * (12 * (mae + motion) + clean) / 13,
+        "loss": fm + weight * (mae + motion),
         "weight": weight,
     }
 
@@ -201,8 +246,11 @@ def load(args):
     torch.set_num_threads(3)
     sys.path.insert(0, str(args.assets.resolve() / "vjepa2"))
     enc = load_video(args.assets / "vision/model.safetensors").to(args.device)
+    name = getattr(args, "budget", "rei")
     model = ForecastPolicy(
-        enc, multiscale=BUDGETS[getattr(args, "budget", "rei")].multiscale
+        enc,
+        multiscale=BUDGETS[name].multiscale,
+        expert_width=COMPACT_WIDTH if name in COMPACT_BUDGETS else 256,
     ).to(args.device)
     return enc, model
 
@@ -228,12 +276,18 @@ def train(args):
             raise ValueError("Unexpected InternVL weights")
         reader = InstructionReader(path, args.device)
     data = Windows(args.root, args.prepared, suites, args.device, reader)
+    data.augment_observations = args.budget == LAJEPA
+    if data.augment_observations:
+        import cv2
+
+        cv2.setNumThreads(1)
     config = dict(
-        architecture="forecast-multiscale" if budget.multiscale else "forecast-dual",
+        architecture="static-z384-multiscale" if budget.multiscale else "static-z384-dual",
         recipe=digest(args.run / "recipe.json")
         if (args.run / "recipe.json").exists()
         else None,
         smoke=args.smoke,
+        z_width=384, time_mlp_dropout=0.05,
         seed=1912,
         revision=REVISION,
         suites=list(suites),
@@ -248,9 +302,29 @@ def train(args):
         config.update(
             initialization="scratch",
             vlm=WEIGHTS,
-            image_rows=3,
+            image_rows=budget.batch // 8,
             pair_count=len(data.pairs),
         )
+    if args.budget == EXPERT_DROPOUT:
+        config["expert_ffn_dropout"] = dict(
+            p=FFN_PROBABILITY, first_step=budget.warmup + 1, seed_offset=FFN_SEED_OFFSET
+        )
+    if args.budget in REGULARIZED:
+        config["expert_width"] = model.expert.chunk.shape[-1]
+        config["expert_dropout"] = dict(
+            ffn=FFN_PROBABILITY,
+            ffn_seed_offset=FFN_SEED_OFFSET,
+            attention=ATTENTION_PROBABILITY,
+            residual=RESIDUAL_PROBABILITY,
+            first_step=budget.warmup + 1,
+        )
+    if data.augment_observations:
+        config["augmentation"] = {
+            "recipe": "La-JEPA table 11, observations only",
+            "sha256": digest(Path(__file__).with_name("augmentation.py")),
+            "opencv": cv2.__version__,
+            "visual_weight_after_warmup": REFERENCE_WEIGHT,
+        }
     args.run.mkdir(parents=True, exist_ok=True)
     config_path = args.run / "config.json"
     if config_path.exists() and json.loads(config_path.read_text()) != config:
@@ -292,8 +366,11 @@ def train(args):
     enc.eval()
     t0 = time.monotonic()
     weights = args.run / f"model-{args.until}.pt"
+    clipped = torch.zeros((), device=args.device)
+    last_log = start
     for step in range(start + 1, args.until + 1):
         torch.manual_seed(step + 1912)
+        configure_dropout(model, args.budget, step)
         for group, lr in zip(opt.param_groups, budget.rates(step)):
             group["lr"] = lr
         opt.zero_grad(set_to_none=True)
@@ -307,19 +384,37 @@ def train(args):
             weight,
             shuffle=args.budget == "fastwam",
         )
+        log_step = step == start + 1 or step % 50 == 0 or step == budget.warmup + 1
+        diagnostics = {}
+        if log_step and args.budget in (COMPACT_LOW_LR, FULL_WARMUP):
+            diagnostics["module_grad_norms_before_clip"] = module_grad_norms(model)
         grad_norm = torch.nn.utils.clip_grad_norm_(
             model.parameters(), budget.clip, error_if_nonfinite=True
         )
+        if args.budget == FULL_WARMUP:
+            clipped.add_(grad_norm > budget.clip)
+        if log_step and args.budget == FULL_WARMUP:
+            diagnostics["clip_fraction"] = clipped.item() / (step - last_log)
+            clipped.zero_()
+            last_log = step
+            adapter = model.blocks[1].attn.qkv
+            with torch.no_grad():
+                delta = adapter.scale * (adapter.up.weight @ adapter.down.weight)
+                diagnostics["lora2_delta_qkv"] = delta.view(3, -1).norm(dim=1).tolist()
         opt.step()
-        if step == start + 1 or step % 50 == 0:
+        if log_step:
             f, z, d = totals.tolist()
             print(
                 json.dumps(
                     {
                         "event": "train",
                         "step": step,
+                        "expert_ffn_dropout": model.expert.ffn_dropout.p,
+                        "expert_attention_dropout": model.expert.blocks[0].self_attn.dropout,
+                        "expert_residual_dropout": model.expert.residual_dropout.p,
                         "lr": [group["lr"] for group in opt.param_groups],
                         "grad_norm_before_clip": float(grad_norm),
+                        **diagnostics,
                         "flow": f,
                         "mae": z,
                         "motion": d,
@@ -336,7 +431,19 @@ def train(args):
             if peak > 22:
                 raise RuntimeError("Reduce microbatch before proceeding on this GPU")
         if step == max(300, budget.warmup):
-            weight = calibrate(model, enc, data, opt, budget, args.micro)
+            candidate = calibrate(model, enc, data, opt, budget, args.micro)
+            weight = visual_weight(args.budget, candidate)
+            print(
+                json.dumps(
+                    {
+                        "event": "loss_weight",
+                        "step": step,
+                        "candidate": candidate,
+                        "applied": weight,
+                    }
+                ),
+                flush=True,
+            )
         if step % 250 == 0 or step in (
             1,
             max(300, budget.warmup),
@@ -352,6 +459,12 @@ def train(args):
                     "step": step,
                 },
             )
+    if args.budget == FULL_WARMUP:
+        # latest.pt is replaced atomically. Keep the corresponding Adam state.
+        import os
+        archive = args.run / f"resume-{args.until}.pt"
+        if not archive.exists():
+            os.link(path, archive)
     save(weights, model.learned_state())
     if not args.smoke:
         report = dict(

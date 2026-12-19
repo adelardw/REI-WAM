@@ -92,48 +92,76 @@ class Windows:
         indices[valid] = inverse.reshape(-1, 2)
         return rgb, indices, valid
 
-    def plan(self, rows, noise, tau, step):
+    def plan(self, rows, noise, tau, step, observations=None):
         # Decide on the global batch before slicing it into microbatches.
         rng = np.random.default_rng([1912, step, 81])
         pool = len(rows)
         if step % 4 == 0:
-            pool -= 2
-            rows[-2:] = self.pairs[rng.integers(len(self.pairs))]
-            noise[-1].copy_(noise[-2])
-            tau[-1].copy_(tau[-2])
-        selected = rng.choice(pool, 3, replace=False)
+            for _ in range(len(rows) // 24):
+                pool -= 2
+                rows[pool:pool + 2] = self.pairs[rng.integers(len(self.pairs))]
+                noise[pool + 1].copy_(noise[pool])
+                tau[pool + 1].copy_(tau[pool])
+        selected = rng.choice(pool, len(rows) // 8, replace=False)
+        if observations is not None:
+            from rei_wam.history import observed_indices
+
+            from .augmentation import augment
+
+            for slot, (i, center) in enumerate(self.rows[rows]):
+                hist = observed_indices(np.array([center]), self.train[i].start)[0]
+                clip = np.stack([view[hist] for view in self.frames[i]])
+                observations.append(augment(clip, step, slot))
         images, texts = [], []
-        for i, center in self.rows[rows[selected]]:
-            images.append(self.frames[i][0][center])
+        for slot in selected:
+            i, center = self.rows[rows[slot]]
+            images.append(
+                self.frames[i][0][center]
+                if observations is None
+                else observations[slot][0, -1]
+            )
             d = self.train[i]
             texts.append(d.names[d.task[center]])
         kv, mask = self.reader.prefill(texts, torch.as_tensor(np.stack(images)))
         return {int(j): (k, m) for j, k, m in zip(selected, kv, mask)}
 
-    def get(self, rows, model_encoder, validation=False, pictures=None, offset=0):
+    def get(
+        self,
+        rows,
+        model_encoder,
+        validation=False,
+        pictures=None,
+        offset=0,
+        observations=None,
+    ):
+        if validation and (observations is not None or pictures is not None):
+            raise ValueError("Validation must use clean inputs")
         frames, states, actions, labels, targets = [], [], [], [], []
         distant, masks = [], []
-        for row in rows:
+        for slot, row in enumerate(rows, start=offset):
             if validation:
                 d = self.val
                 center = self.ids[row]
                 main, wrist = (
                     x.reshape(-1, 12, 160, 160, 3)[row] for x in self.val_rgb
                 )
+                frames.append(np.stack([main[:4], wrist[:4]]))
+                targets.append(main[4:])
             else:
                 i, center = self.rows[row]
                 d = self.train[i]
             hist, future = d.indices(np.array([center]))
             if not validation:
                 a, b = self.frames[i]
-                main = a[np.concatenate((hist[0], future[0]))]
-                wrist = b[hist[0]]
+                if observations is None:
+                    frames.append(np.stack([a[hist[0]], b[hist[0]]]))
+                else:
+                    frames.append(observations[slot])
+                targets.append(a[future[0]])
                 if self.reader is not None:
                     indices, valid = far_indices(d.start, center)
                     distant.append(a[indices])
                     masks.append(valid)
-            frames.append(np.stack([main[:4], wrist[:4]]))
-            targets.append(main[4:])
             states.append(d.state[hist[0]])
             actions.append(d.action[future[0] - 1])
             labels.append(self.index[d.names[d.task[center]]])
