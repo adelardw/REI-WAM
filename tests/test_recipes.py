@@ -22,29 +22,22 @@ class ForecastTests(unittest.TestCase):
     def setUp(self):
         torch.manual_seed(197)
         self.x = torch.randn(2, 8, 7)
-        self.h = torch.randn(2, 400, 384)
+        self.h = torch.randn(2, 4, 100, 384)
 
     @torch.no_grad()
-    def test_prefix_and_gate(self):
+    def test_context_prediction(self):
         p = Forecast().eval()
-        z0 = p(self.h, self.x, torch.zeros(2))
-        torch.testing.assert_close(
-            z0, p(self.h, -self.x, torch.zeros(2)), rtol=0, atol=0
-        )
-        t = torch.tensor([0.137, 0.731])
-        z = p(self.h, self.x, t)
-        self.assertEqual(z.shape, (2, 4, 100, 768))
-        for end in (2, 4, 6):
-            changed = self.x.clone()
-            changed[:, end:] += 1
-            other = p(self.h, changed, t)
-            self.assertTrue(torch.equal(z[:, : end // 2], other[:, : end // 2]))
-            self.assertFalse(torch.equal(z[:, end // 2 :], other[:, end // 2 :]))
+        views = torch.randn(2, 2, 200, 768)
+        state = torch.randn(2, 4, 8)
+        z = p(views, state)
+        self.assertEqual(z.shape, (2, 4, 100, 384))
+        self.assertEqual(p.visual(z).shape, (2, 4, 100, 768))
+        self.assertFalse(torch.allclose(z, p(views, -state)))
 
     def test_forecast_is_only_visual_path(self):
-        m = ForecastPolicy(fake_encoder())
+        m = ForecastPolicy(fake_encoder()).eval()
         self.assertEqual(
-            sum(p.numel() for p in m.parameters() if p.requires_grad), 10805383
+            sum(p.numel() for p in m.parameters() if p.requires_grad), 9619207
         )
         obs = torch.randn(4, 200, 768)
         kv = torch.randn(2, 12, 2, 2, 3, 64)
@@ -57,12 +50,12 @@ class ForecastTests(unittest.TestCase):
         with patch.object(m, "observe", return_value=obs):
             h = m.prepare(frames, (kv, valid), states)
         with patch.object(m.expert, "forward", wraps=m.expert.forward) as call:
-            a, v = m.losses(h, states, self.x, target, noise, tau, clean=1)
+            a, v = m.losses(h, states, self.x, target, noise, tau)
             self.assertEqual(call.call_count, 1)
             torch.testing.assert_close(
                 call.call_args.args[0], noise.lerp(self.x, tau[:, None, None])
             )
-        self.assertEqual(v.shape, (3, 2))
+        self.assertEqual(v.shape, (2, 2))
         with torch.no_grad():
             a2, v2 = m.losses(h, states, self.x, target + 4, noise, tau)
             torch.testing.assert_close(a, a2)
@@ -78,7 +71,7 @@ class ForecastTests(unittest.TestCase):
             self.assertGreater(block.attn.qkv.up.weight.grad.norm(), 0)
         for p in [
             m.predictor.wrist,
-            m.predictor.read.in_proj_weight,
+            m.predictor.blocks[0].multihead_attn.in_proj_weight,
             m.expert.kv.weight,
         ]:
             self.assertGreater(p.grad.norm(), 0)
@@ -93,14 +86,14 @@ class ForecastTests(unittest.TestCase):
             self.assertTrue(row.view(4, 100)[i // 2].all())
         with (
             patch.object(m, "prepare", return_value=self.h) as prepare,
-            patch.object(m.predictor, "forward", wraps=m.predictor.forward) as forward,
+            patch.object(m.expert, "forward", wraps=m.expert.forward) as forward,
         ):
             out = m.sample(None, None, torch.randn(2, 4, 8), self.x)
             self.assertTrue(torch.isfinite(out).all())
             self.assertEqual(prepare.call_count, 1)
             self.assertEqual(forward.call_count, 5)
             np.testing.assert_allclose(
-                [float(c.args[2][0]) for c in forward.call_args_list], np.arange(5) / 5
+                [float(c.args[1][0]) for c in forward.call_args_list], np.arange(5) / 5
             )
 
 

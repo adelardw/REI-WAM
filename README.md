@@ -1,125 +1,51 @@
 # REI-WAM
 
-**Multiscale forecast experiment** · 10,805,384 trainable parameters · [Training](#run-the-experiment) · [Evaluation](#evaluation)
-
-Can the robot choose a better first movement when it predicts where the scene will be in 3.2 seconds? REI-WAM observes four RGB frames from each of two cameras, four robot states and a language instruction. A shared Predictor forecasts seven feature maps of the external view. A flow-matching Action DiT uses those maps to refine eight commands and executes five before the next observation.
-
-**Training from scratch** · All REI-WAM adapters, the Predictor and the Action DiT start from their own initialization. V-JEPA and InternVL keep their frozen pretrained weights. The [earlier dual-camera policy](results/forecast-dual/README.md) reached **68.1% (1,362/2,000)**. Its weights and optimizer are excluded from this run. The new policy has no reported rollout score yet.
+**Context-Conditioned** · 100,000 updates planned · [Comparison plan](RESEARCH_PLAN.md) · [Action-Conditioned branch](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch)
 
 ## Architecture
 
-![REI-WAM dual-camera observations, InternVL instruction keys and values, four near and three far maps, and Action DiT](docs/architecture.svg)
-
-[Instruction reader](rei_wam/internvl.py) · [Video encoder](rei_wam/video.py) · [Predictor and Action DiT](rei_wam/forecast.py) · [Training loop](recipes/train.py)
-
-### What the instruction reader sees
-
-Every example supplies the instruction followed by a newline. In each batch of 24, **21** have text alone at the VLM input. The other **3** place the latest external frame before the same text as one 448 × 448 tile. Both cameras always go through V-JEPA. The frozen [InternVL3-1B-hf](https://huggingface.co/OpenGVLab/InternVL3-1B-hf) adds 938,193,024 resident parameters during training. Only text-only K/V are reused across observations. Image-conditioned K/V are recomputed for the current observation.
-
-For block $j$ in each video stream, the instruction K/V come from language layer $2j$ (one-based). Each of the two KV heads is repeated six times. The reader keeps only the instruction positions. After an image prefix of length $p$, it removes the constant shift from the already rotated keys using $R(-p)$ in FP32. Values retain the original contextual features. No image tokens enter Joined Attention directly. Video queries and keys retain V-JEPA's native rotary positions. The mask excludes text padding.
+1. **Observe.** Four RGB frames from each of two cameras and an instruction enter the visual path. All 12 V-JEPA 2.1 blocks use joined attention with frozen InternVL3-1B prefix keys and values. The rollout prefix uses text only. The visual encoder uses rank-16 LoRA.
+2. **Forecast once.** The predictor reads 400 visual tokens and four robot-state tokens. Two transformer decoder layers produce 384-dimensional maps at offsets 2, 4, 6, 8 (10 × 10) and 16, 32, 64 (5 × 5). A projection to 768 dimensions supplies visual supervision against frozen video features.
+3. **Act.** A two-block, 256-wide Action DiT reads the forecast by cross-attention and uses state and flow time. It reuses forecast keys and values across five Euler steps, generates eight 7D commands and executes five before replanning.
 
 $$
-\mathrm{Attn}_j=\mathrm{softmax}\left(
-\frac{Q_j^v[K_{2j}^{L};K_j^v]^\top}{\sqrt{64}}+M
-\right)[V_{2j}^{L};V_j^v].
+C=E_{\theta}(X,KV_L),\qquad Z=P_{\phi}(C,S),\qquad v=D_{\psi}(x_\tau,\tau,Z,S).
 $$
 
-For optional text generation, use the same frozen model with a separate chat call. Generated tokens never enter the control path. With the default flag there is no decoding.
-
-~~~python
-from rei_wam.internvl import InstructionReader
-
-reader = InstructionReader("assets/internvl3-1b", "cuda")
-prefix, _ = reader.observe(instruction, generate_text=False)
-# rgb is one current uint8 RGB image with shape [1, height, width, 3].
-prefix_with_image, answer = reader.observe(instruction, rgb, generate_text=True)
-~~~
-
-### What the Predictor forecasts
-
-Four frames at 20 Hz span 0.15 seconds from the first to the latest observation. V-JEPA packs adjacent frames into two temporal groups of 100 patches per camera. At reset, the history repeats the first frame. The Predictor reads both views and state history through two shared decoder layers. Near and far queries use separate passes through these layers, cached once per decision.
-
-| Last frame $h$ | Target frame pair | Spatial grid | Available noisy commands |
-|---|---|---|---|
-| 2, 4, 6, 8 | $(t+h-1,t+h)$ | 10 × 10 | First $h$ |
-| 16, 32, 64 | $(t+h-1,t+h)$ | 5 × 5 | All eight |
-
-Each distant target averages 2 × 2 neighboring patches of a frozen V-JEPA map. The temporal position is $1+h/2$ in tubelet units. The final horizon is 3.2 seconds out. It forecasts a likely continuation beyond the 0.4-second command chunk. No later actions are supplied.
-
-$$
-X_\tau=(1-\tau)\epsilon+\tau A^*,\qquad \epsilon\sim\mathcal N(0,I),\quad m=\min(h,8).
-$$
-
-$$
-Z_{\tau,h}=W_{\rm out}\mathrm{LN}\left(H_h+\tau\,\mathrm{MHA}(\mathrm{LN}(H_h),E_{1:m},E_{1:m})\right).
-$$
-
-$E$ embeds the current noisy actions, their positions and flow time. At $\tau=0$ the forecast is independent of the sampled noise. The first DiT block reads one near map per action pair. The second reads all 400 near tokens and adds a separately normalized attention read over 75 far tokens, scaled by $\tanh(g)$. The scalar $g$ starts at zero so the expert starts with the near maps alone. Both blocks share visual K/V projections. State, noisy actions and time also enter the expert. All camera and language information reaches it through the forecasts.
-
-## Joint objective
-
-Frozen V-JEPA independently encodes future pairs without LoRA or text. Only the loss sees the actual future. The near loss uses map MAE and MSE of consecutive map differences. The distant term averages the valid horizons $F_i$ for each example. An empty set contributes zero. Episode length and validity masks never enter the policy.
-
-$$
-D_i=\mathrm{MAE}(Z_i^n,Y_i^n)+\mathrm{MSE}(\Delta Z_i^n,\Delta Y_i^n)
-+\frac{0.2}{\max(1,|F_i|)}\sum_{h\in F_i}\mathrm{MAE}(Z_{i,h},Y_{i,h}).
-$$
-
-$$
-L=\frac{1}{24}\sum_{i=1}^{24}\mathrm{MSE}(v_i,A_i^*-\epsilon_i)+\frac{\lambda}{26}\sum_{i=1}^{26}D_i.
-$$
-
-Flow time is continuous and uniform. Two extra clean forecasts use demonstration actions at $\tau=1$ for visual supervision only. Flow gradients reach the Predictor and video LoRA. The visual weight starts at 1. At step 600 the trainer calibrates it once on eight training batches using the ratio of AdamW-preconditioned gradient norms for LoRA and Predictor.
-
-## Data
-
-| Training suite | Episodes | Eligible windows | Maximum commands |
-|---|---:|---:|---:|
-| Spatial | 432 | 49,514 | 220 |
-| Object | 454 | 63,352 | 280 |
-| Goal | 428 | 48,614 | 300 |
-| Long (LIBERO-10) | 379 | 98,437 | 520 |
-| Total | 1,693 | 259,917 | |
-
-The uniform sampler draws from complete eight-action windows. Each history pads at its own episode boundary. The two cameras have separate video shard boundaries. The [pinned LeRobot export](https://huggingface.co/datasets/nvidia/LIBERO_LeRobot_v3/tree/e5907374380b8f96511957e6ba5582be52a1e179) uses 1 for an open gripper. The simulator uses −1. State and action standardization uses the training frames only.
-
-The Goal wrist stream lost frame 10,053 under the tested AV1 decoder. The loader verifies the exact timestamp gap before inserting an unused slot. Training excludes the four histories containing that slot, including on decoders that can read the original frame.
-
-### Matched instructions
-
-[Pair selection](recipes/matching.py) finds mutual nearest neighbors with different goals within each training suite. It compares both starting images and the initial end-effector pose, then checks that the first five expert commands and wrist turns before closing differ. The scenes are similar, with no claim of identical simulator state.
-
-Every fourth update replaces two uniform samples with one such pair. The two examples share noise and flow time and each retains its own real instruction, observations and commands. Both use text-only prefill. The remaining windows are sampled normally. The pinned training data yielded 287 pairs across 373 episodes. The available target counts at +16, +32 and +64 are 246,373, 219,289 and 165,113.
+The forecast is fixed for the current observation, instruction and state. Different action noise can produce different commands with the same forecast. This model cannot compare consequences of alternative commands through its predictor.
 
 ## Evaluation
 
-Every 10,000 updates we evaluate 128 disjoint LIBERO-90 windows and 40 development rollouts with fixed seeds. Near MAE, motion MSE and flow MSE use the same definitions as the earlier policy. Far MAE at pure noise is reported separately for each horizon on the 122, 103 and 69 valid windows. The calibrated training weight can change, so compare raw components across runs. Benchmarking always uses text-only VLM prefill and both camera streams in V-JEPA.
+[Checkpoint hashes and full precision metrics](results/context-conditioned/development.csv) · [Training and validation](recipes/train.py) · [Development protocol](recipes/evaluate.py)
 
-| Step | Flow MSE ↓ | Near MAE ↓ | Motion MSE ↓ | Far MAE +16 / +32 / +64 ↓ | Development success / 40 |
-|---:|---:|---:|---:|---|---:|
-| 10,000 | — | — | — | — | — |
-| 20,000 | — | — | — | — | — |
-| 30,000 | — | — | — | — | — |
-| 40,000 | — | — | — | — | — |
-| 50,000 | — | — | — | — | — |
-| 60,000 | — | — | — | — | — |
-| 70,000 | — | — | — | — | — |
+| Step | Flow MSE | Visual MAE incl. far | Motion MSE | Total loss | Familiar dev SR |
+|---:|---:|---:|---:|---:|---:|
+| 10,000 | 0.57252 | 0.38033 | 0.05953 | 1.01239 | 2/40 (5.0%) |
+| 20,000 | 0.50096 | 0.33726 | 0.05955 | 3.22304 | 4/40 (10.0%) |
+| 30,000 | 0.49421 | 0.25704 | 0.05825 | 2.65705 | 14/40 (35.0%) |
+| 40,000 | 0.50092 | 0.24286 | 0.05777 | 2.56323 | 17/40 (42.5%) |
+| 50,000 | 0.49061 | 0.23764 | 0.05762 | 2.51605 | 26/40 (65.0%) |
+| 60,000 | 0.51984 | 0.23536 | 0.05754 | 2.52915 | 29/40 (72.5%) |
+| 70,000 | 0.54234 | 0.23447 | 0.05756 | 2.54559 | 32/40 (80.0%) |
 | 80,000 | — | — | — | — | — |
 | 90,000 | — | — | — | — | — |
 | 100,000 | — | — | — | — | — |
 
-The final checkpoint uses 50 official starts per task, five Euler steps and five executed commands. A separate Spatial language test uses matched initializations and paraphrases.
+Dashes indicate pending verification. Development success covers one start per familiar task. Full familiar and LIBERO-90 rollout scores are pending. Earlier experiments in other result directories belong to their original architectures.
 
-| Policy | Spatial | Object | Goal | Long | Average |
-|---|---:|---:|---:|---:|---:|
-| [Earlier policy at 50k](results/forecast-dual/README.md) | 75.0% | 95.2% | 57.8% | 44.4% | 68.1% |
-| Multiscale from scratch at 100k | — | — | — | — | — |
+Offline validation uses 128 LIBERO-90 windows and averages 16 independent draws (seeds 2027–2042). Each draw samples one time and noise tensor per window. The five Euler steps apply only to generation. LIBERO-90 has therefore been used for monitoring.
 
-**Rollout videos** · Pending evaluation. Each clip will identify the instruction, task and start.
+$$
+L=L_{flow}+\lambda(L_{near}+0.2L_{far,masked}+L_{motion}).
+$$
+
+The visual weight changed from 1 at 10k to approximately 6.86 at 20k. Compare individual loss components across calibration. From 50k to 70k, Flow MSE rose while familiar development success improved. These metrics cover different tasks and measure different behavior.
+
+The deployed snapshot is at `dada989`. Its original validation omitted distant targets and evaluated a fixed time grid. This table uses corrected offline replay. The branch now also corrects the single-draw validation path. Training updates are unchanged.
 
 ## Run the experiment
 
-Start with an empty output directory. The run uses 100,000 AdamW updates, batch 24, two microbatches of 12 and BF16. The first 600 updates warm up the learning rates to 1e-4 for LoRA and 2.2e-4 for the heads. A cosine schedule decays both rates to 10% at step 100,000. FFmpeg and ffprobe are required.
+Start with an empty output directory. The run uses 100,000 AdamW updates, batch 48, two microbatches of 24 and BF16. The first 20,000 updates warm up the learning rates to 6e-5 for both LoRA and the heads. A cosine schedule decays both rates to 10% at step 100,000. FFmpeg and ffprobe are required.
 
 ~~~bash
 python -m pip install -r requirements-recipes.txt
@@ -133,8 +59,8 @@ hf download OpenGVLab/InternVL3-1B-hf \
   --revision 014c0583a0d4bedf29fbe2dbff4f865eb998e171 --local-dir assets/internvl3-1b
 export ROOT="$PWD/data" PREPARED="$PWD/prepared" ASSETS="$PWD/assets"
 unset PARENT
-export OUT="$PWD/runs/multiscale-scratch"
-export BUDGET=multiscale-scratch PROTOCOL=openpi MICRO=12 DEVICE=cuda
+export OUT="$PWD/runs/context-conditioned"
+export BUDGET=multiscale-full-48 PROTOCOL=openpi MICRO=24 DEVICE=cuda
 export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
 python -m recipes.prepare --download --root "$ROOT" --out "$PREPARED"
 python -m pytest -q
@@ -142,3 +68,9 @@ bash recipes/run.sh
 ~~~
 
 Optimizer state is saved after the first update, at calibration and every 250 steps. Reuse this run directory for a compatible resume. The launcher checks the frozen backbones, data and settings before training.
+
+The deployed training loop ran the development checks. The launcher above also requests full and language evaluations after training. To reproduce the corrected table on CUDA, use a fresh replay directory with the original validation frames and checkpoints.
+
+~~~bash
+python -m recipes.replay "$OUT" "$ASSETS" "$ROOT" "$PREPARED" "$OUT/replay"
+~~~

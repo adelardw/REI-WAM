@@ -34,40 +34,32 @@ class MultiscaleTests(unittest.TestCase):
         self.assertFalse(torch.allclose(shifted, keys))
 
     @torch.no_grad()
-    def test_old_forecast_and_action_prefix(self):
+    def test_near_and_far_maps(self):
         base, expanded = Forecast().eval(), Forecast(True).eval()
         expanded.load_state_dict(base.state_dict())
         obs = torch.randn(2, 2, 200, 768)
         state = torch.randn(2, 4, 8)
-        x = torch.randn(2, 8, 7)
-        t = torch.tensor([0.2, 0.7])
-        h = expanded.prepare(obs, state)
-        p = base.prepare(obs, state)
-        torch.testing.assert_close(h[:, :400], p)
-        z, f = expanded(h, x, t)
-        self.assertEqual(f.shape, (2, 3, 25, 768))
-        torch.testing.assert_close(base(p, x, t), z)
-        other = x.clone()
-        other[:, 6:] += 1
-        z1, f1 = expanded(h, other, t)
-        torch.testing.assert_close(z[:, :3], z1[:, :3])
-        self.assertFalse(torch.allclose(f, f1))
-        torch.testing.assert_close(expanded(h, x, t * 0), expanded(h, other, t * 0))
+        z, f = expanded(obs, state)
+        torch.testing.assert_close(base(obs, state), z)
+        self.assertEqual(f.shape, (2, 3, 25, 384))
+        y, distant = expanded.visual((z, f))
+        self.assertEqual(y.shape, (2, 4, 100, 768))
+        self.assertEqual(distant.shape, (2, 3, 25, 768))
 
     def test_gate_opens_without_changing_parent_policy(self):
         e = ForecastExpert(True).eval()
         x, s, t = torch.randn(1, 8, 7), torch.randn(1, 4, 8), torch.rand(1)
         z, f = (
-            torch.randn(1, 4, 100, 768),
-            torch.randn(1, 3, 25, 768, requires_grad=True),
+            torch.randn(1, 4, 100, 384),
+            torch.randn(1, 3, 25, 384, requires_grad=True),
         )
-        a = e(x, t, (z, f), s)
-        torch.testing.assert_close(a, e(x, t, z, s))
+        a = e(x, t, e.context((z, f), s))
+        torch.testing.assert_close(a, e(x, t, e.context(z, s)))
         a.square().mean().backward()
         self.assertGreater(abs(e.far_gate.grad.item()), 0)
         with torch.no_grad():
             e.far_gate.fill_(0.25)
-        b = e(x, t, (z, f), s)
+        b = e(x, t, e.context((z, f), s))
         self.assertFalse(torch.allclose(a, b))
         self.assertGreater(torch.autograd.grad(b.sum(), f)[0].abs().sum(), 0)
 
