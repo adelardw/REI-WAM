@@ -1,6 +1,6 @@
 # REI-WAM
 
-**Context-Conditioned** · 100,000 updates planned · [Comparison plan](RESEARCH_PLAN.md) · [Action-Conditioned branch](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch)
+**Context-Conditioned** · 100,000 updates completed · [Comparison plan](RESEARCH_PLAN.md) · [Action-Conditioned branch](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch)
 
 ## Architecture
 
@@ -29,9 +29,9 @@ The forecast is fixed for the current observation, instruction and state. Differ
 | 70,000 | 0.54234 | 0.23447 | 0.05756 | 2.54559 | 32/40 (80.0%) |
 | 80,000 | 0.58940 | 0.23369 | 0.05753 | 2.58718 | 29/40 (72.5%) |
 | 90,000 | 0.64251 | 0.23344 | 0.05750 | 2.63837 | 34/40 (85.0%) |
-| 100,000 | — | — | — | — | — |
+| 100,000 | 0.66152 | 0.23338 | 0.05747 | 2.65673 | 34/40 (85.0%) |
 
-Dashes indicate pending verification. Development success covers one start per familiar task. Full familiar and LIBERO-90 rollout scores are pending. Earlier experiments in other result directories belong to their original architectures.
+Development success covers one start per familiar task. Full familiar and LIBERO-90 rollout scores are pending. Earlier experiments in other result directories belong to their original architectures.
 
 Offline validation uses 128 LIBERO-90 windows and averages 16 independent draws (seeds 2027–2042). Each draw samples one time and noise tensor per window. The five Euler steps apply only to generation. LIBERO-90 has therefore been used for monitoring.
 
@@ -39,7 +39,7 @@ $$
 L=L_{flow}+\lambda(L_{near}+0.2L_{far,masked}+L_{motion}).
 $$
 
-The visual weight changed from 1 at 10k to approximately 6.86 at 20k. Compare individual loss components across calibration. From 50k through 90k, Flow MSE increased at every check. Familiar development success rose from 26/40 to 32/40 by 70k, fell to 29/40 at 80k and reached 34/40 at 90k. One start per task is insufficient to establish a reliable change in rollout performance. These metrics cover different tasks and measure different behavior.
+The visual weight changed from 1 at 10k to approximately 6.86 at 20k. Compare individual loss components across calibration. From 50k through 100k, Flow MSE increased at every check. Familiar development success rose from 26/40 to 32/40 by 70k, fell to 29/40 at 80k and reached 34/40 at both 90k and 100k. At 100k, Spatial scored 9/10, Object 10/10, Goal 9/10 and Long 6/10. One start per task is insufficient to establish a reliable change in rollout performance. These metrics cover different tasks and measure different behavior.
 
 The deployed snapshot is at `dada989`. Its original validation omitted distant targets and evaluated a fixed time grid. This table uses corrected offline replay. The branch now also corrects the single-draw validation path. Training updates are unchanged.
 
