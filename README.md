@@ -16,6 +16,22 @@ The forecast is fixed for the current observation, instruction and state. Differ
 
 ## Evaluation
 
+### LIBERO-90 transfer at 100k
+
+Context achieved **12.28% on the 87 tasks with unseen instruction strings**, the primary transfer subset. On the four familiar suites it achieved 85.20% with the same five-step sampler. Across LIBERO-90 it had zero successes on 63 of 90 tasks. This limits the evidence for transfer despite strong performance on familiar Object tasks.
+
+| Instruction overlap with training | Tasks | Distinct strings | Successes / starts | SR | 95% task interval |
+|---|---:|---:|---:|---:|---:|
+| Unseen wording | 87 | 72 | 534 / 4,350 | 12.28% | 7.03–18.09% |
+| Reused wording | 3 | 2 | 75 / 150 | 50.00% | 0–100% |
+| All | 90 | 74 | 609 / 4,500 | 13.53% | 8.07–19.56% |
+
+All 90 task IDs were held out of policy training. Exact string overlap classifies instructions. Different scenes can share wording. The three tasks with reused wording are too few to attribute the difference to language. LIBERO-90 supplied offline validation windows during development, so this is a monitored transfer benchmark.
+
+We used an RTX 5090, all 50 supplied initial states per task, five Euler steps, up to five commands per replan and a 400-command limit. Success requires the simulator's task predicate. Each interval uses the 2.5th and 97.5th percentiles of 50,000 bootstrap samples of tasks within that row, retaining all starts per task (NumPy seed 2027). This measures task variation for one training seed. The published familiar-suite scores below cover different tasks. A paired transfer comparison requires both complete cohorts.
+
+[Summary](results/transfer-100k/summary.csv) · [Task scores and prompts](results/transfer-100k/tasks.csv) · [Start hashes, seeds and outcomes](results/transfer-100k/starts.csv) · [Checkpoint and protocol](results/transfer-100k/manifest.json)
+
 ### Matched familiar tasks
 
 The primary comparison uses **100k updates and five Euler steps**. Each checkpoint executes up to five commands per replan in both sampling modes. Suite values are success percentages across 500 trials each. These tasks were seen during training.
@@ -35,13 +51,15 @@ The primary comparison uses **100k updates and five Euler steps**. Each checkpoi
 | Action 80k / 1 vs Action 80k / 5 | 214 | 166 | +2.40 | [-1.15, +6.00] |
 | Action 100k / 5 vs Action 80k / 5 | 253 | 111 | +7.10 | [+3.50, +10.65] |
 
-Action succeeded on 81 more starts overall. Both recipes performed best on Object and struggled most on Long. The largest paired gap was on Goal (6.6 points). The next comparison is transfer to new instructions.
+Action succeeded on 81 more starts overall. Both recipes performed best on Object and struggled most on Long. The largest paired gap was on Goal (6.6 points).
 
 **Published results, separate evaluations.** [JEPA-WAM, Table 1](https://arxiv.org/html/2608.09381v1) reports 96.7% and [Fast-WAM](https://arxiv.org/html/2603.16666v1) reports 97.6% on the four familiar suites. Fast-WAM trained for 20k steps. Training data processing, simulator settings and exact starts have not been matched across papers. Neither baseline was rerun here.
 
 [Paired starts and outcomes](results/familiar-100k/paired.csv) · [Checkpoint hashes](results/familiar-100k/checkpoints.csv)
 
-Each pair matches the supplied start index, instruction, noise seed, initial camera and robot-state hash, and command limit (220/280/300/520). Intervals resample ten tasks per suite with replacement, keeping all 50 starts together (50,000 draws, NumPy seed 2027). They measure task uncertainty for one training run per recipe. Action used RTX 4090, Context used RTX 4090 for 22 starts and RTX 5090 for 1,978. Training batches (24 vs 48), schedules, regularization and predictor interfaces differ. This comparison cannot isolate the effect of conditioning on actions. LIBERO-90 transfer remains under evaluation.
+Each pair matches the supplied start index, instruction, noise seed, initial camera and robot-state hash, and command limit (220/280/300/520). Intervals resample ten tasks per suite with replacement, keeping all 50 starts together (50,000 draws, NumPy seed 2027). They measure task uncertainty for one training run per recipe. Action used RTX 4090, Context used RTX 4090 for 22 starts and RTX 5090 for 1,978. Training batches (24 vs 48), schedules, regularization and predictor interfaces differ. This comparison cannot isolate the effect of conditioning on actions.
+
+### Development and corrected validation
 
 [Checkpoint hashes and full precision metrics](results/context-conditioned/development.csv) · [Training and validation](recipes/train.py) · [Development protocol](recipes/evaluate.py)
 

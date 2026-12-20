@@ -1,0 +1,4 @@
+subset,tasks,unique_prompts,successes,trials,sr_percent,task_bootstrap_low_percent,task_bootstrap_high_percent,tasks_zero_success
+all,90,74,609,4500,13.533333,8.066667,19.555556,63
+unseen_prompt,87,72,534,4350,12.275862,7.034483,18.091954,62
+seen_prompt,3,2,75,150,50.0,0.0,100.0,1
