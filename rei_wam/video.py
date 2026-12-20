@@ -4,6 +4,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from .grid import OBS, coordinates
+
 
 def text_heads(kv, dtype):
     """Expand two Qwen KV heads to twelve. K already contains text RoPE."""
@@ -14,8 +16,8 @@ def text_heads(kv, dtype):
 
 
 def rotary_grid(attention):
-    """Native V-JEPA grid for two observed and four predicted tubelets."""
-    t, y, x = attention.separate_positions(torch.arange(600), 10, 10)
+    """Apply V-JEPA rotations at the actual tubelet times and patch centers."""
+    t, y, x = coordinates()
     size = attention.pretrained_grid_size - 1
     positions = (t, y * size / 9, x * size / 9)
     widths = (attention.d_dim, attention.h_dim, attention.w_dim)
@@ -36,7 +38,7 @@ def rotate(x, rotation):
 
 
 class QKVLoRA(nn.Module):
-    def __init__(self, base, rank=8, alpha=16):
+    def __init__(self, base, rank=16, alpha=32):
         super().__init__()
         self.base = base.requires_grad_(False)
         self.down = nn.Linear(base.in_features, rank, bias=False)
@@ -64,11 +66,11 @@ class JoinedAttention(nn.Module):
         valid = F.pad(mask, (0, x.size(1)), value=True)[:, None, None, :]
 
         # Observations see text and observations. Future queries see the full grid.
-        end = mask.size(1) + 200
+        end = mask.size(1) + OBS
         observed = F.scaled_dot_product_attention(
-            q[:, :, :200], keys[:, :, :end], values[:, :, :end], valid[..., :end]
+            q[:, :, :OBS], keys[:, :, :end], values[:, :, :end], valid[..., :end]
         )
-        future = F.scaled_dot_product_attention(q[:, :, 200:], keys, values, valid)
+        future = F.scaled_dot_product_attention(q[:, :, OBS:], keys, values, valid)
         y = torch.cat((observed, future), dim=2).transpose(1, 2).reshape_as(x)
         return self.proj_drop(self.proj(y))
 

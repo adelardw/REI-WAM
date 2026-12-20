@@ -44,17 +44,17 @@ class JointPolicyTest(unittest.TestCase):
         torch.manual_seed(8)
         m = ReiWAM(fake_encoder())
         params = [p for p in m.parameters() if p.requires_grad]
-        self.assertEqual(sum(p.numel() for p in params), 1_702_087)
+        self.assertEqual(sum(p.numel() for p in params), 3_701_767)
         opt = optimizer_for(m)
         trained = [id(p) for g in opt.param_groups for p in g["params"]]
         self.assertCountEqual(trained, [id(p) for p in params])
 
-        obs = torch.randn(1, 200, 768)
+        obs = torch.randn(1, 2, 200, 768)
         prefix = torch.randn(1, 12, 2, 2, 3, 64), torch.tensor([[True, True, False]])
         states = torch.randn(1, 4, 8)
-        targets = torch.randn(1, 4, 100, 768, requires_grad=True)
+        targets = torch.randn(1, 475, 768, requires_grad=True)
         actions = torch.randn(1, 8, 7)
-        losses = m(obs, prefix, states, targets, actions)
+        losses = m(obs, prefix, states, (targets, torch.ones(1, 3, dtype=torch.bool)), actions)
         flow, video = losses["flow_mse"], losses["video_mae"]
         torch.testing.assert_close(losses["loss"], flow + video)
         query = m.future_query
@@ -63,6 +63,7 @@ class JointPolicyTest(unittest.TestCase):
             self.assertGreater(grad.norm(), 0)
         losses["loss"].backward()
         self.assertIsNone(targets.grad)
+        self.assertGreater(m.wrist.grad.norm(), 0)
         for block in m.blocks:
             self.assertGreater(block.attn.qkv.up.weight.grad.norm(), 0)
         for p in params:

@@ -7,6 +7,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from .video import text_heads
+from .grid import OBS, NEAR, TOTAL
 
 
 class AdaLN(nn.Module):
@@ -27,9 +28,11 @@ class SplitZAttention(nn.Module):
         super().__init__()
         self.q_proj = nn.Linear(width, 768, bias=False)
         self.out_proj = nn.Linear(768, width, bias=False)
-        visible = torch.ones(8, 600, dtype=torch.bool)
+        visible = torch.ones(8, TOTAL, dtype=torch.bool)
         if local:
-            visible[:, 200:] = torch.arange(8)[:, None] // 2 == torch.arange(400)[None, :] // 100
+            visible[:, OBS:] = False
+            pair = torch.arange(8)[:, None] // 2
+            visible[:, OBS:OBS + NEAR] = pair == torch.arange(NEAR)[None, :] // 100
         self.register_buffer("visible", visible, persistent=False)
 
     def forward(self, query, z, text):
@@ -50,7 +53,7 @@ class ActionBlock(nn.Module):
         self.before_self = AdaLN(width)
         self.before_cross = AdaLN(width)
         self.before_ff = AdaLN(width)
-        self.self_attn = nn.MultiheadAttention(width, 5, batch_first=True)
+        self.self_attn = nn.MultiheadAttention(width, 8, batch_first=True)
         self.cross = SplitZAttention(width, local)
         self.ff = nn.Sequential(nn.Linear(width, 3 * width), nn.GELU(), nn.Linear(3 * width, width))
 
@@ -64,7 +67,7 @@ class ActionBlock(nn.Module):
 
 
 class ActionDiT(nn.Module):
-    def __init__(self, width=160):
+    def __init__(self, width=256):
         super().__init__()
         self.state_proj = nn.Linear(8, width)
         self.state_pos = nn.Parameter(torch.randn(1, 4, width) * 0.02)
@@ -87,12 +90,12 @@ class ActionDiT(nn.Module):
     def context(self, obs, future, prefix, states):
         """One visual memory shared across all Euler steps, ordered by frame pair."""
         batch = len(obs)
-        if obs.shape != (batch, 200, 768) or future.shape != (batch, 4, 100, 768):
-            raise ValueError("Expected 200 observed and 400 predicted visual tokens")
+        if obs.shape != (batch, OBS, 768) or future.shape != (batch, TOTAL - OBS, 768):
+            raise ValueError("Expected 400 observed and 475 predicted visual tokens")
         if states.shape != (batch, 4, 8):
             raise ValueError("Expected normalized robot history [B,4,8]")
         kv, mask = prefix
-        z = torch.cat((obs, future.flatten(1, 2)), dim=1)
+        z = torch.cat((obs, future), dim=1)
         visual = z.unflatten(-1, (12, 64)).transpose(1, 2)
         text = [(*text_heads(kv[:, i], z.dtype), mask) for i in (5, 11)]
         history = self.state_norm(self.state_proj(states) + self.state_pos)

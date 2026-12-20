@@ -43,7 +43,7 @@ def train_step(model, optimizer, step, observed, prefix, states, targets, action
             observed[rows],
             (kv[rows], valid[rows]),
             states[rows],
-            targets[rows],
+            tuple(t[rows] for t in targets),
             actions[rows],
             noise=noise[rows],
             tau=tau[rows],

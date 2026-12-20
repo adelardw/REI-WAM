@@ -6,6 +6,7 @@ from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
 
 from .action import ActionDiT
+from .grid import OBS, NEAR, TOTAL, FAR
 from .video import VideoBlock, rotary_grid
 
 
@@ -18,14 +19,43 @@ def pixels(rgb):
 
 
 @torch.no_grad()
-def future_targets(encoder, future_rgb):
-    """Encode four independent frame pairs with the original frozen V-JEPA."""
-    if future_rgb.shape[1:] != (8, 160, 160, 3):
-        raise ValueError("Expected eight future RGB frames per sample")
-    pairs = future_rgb.reshape(-1, 2, 160, 160, 3)
-    z = encoder.eval()(pixels(pairs))
-    z = F.layer_norm(z, (768,)).reshape(len(future_rgb), 4, 100, 768)
-    return z.half().float()  # Match the training cache.
+def future_targets(encoder, future_rgb, lengths):
+    """External camera only. lengths counts real future frames before episode end."""
+    if future_rgb.ndim != 5 or future_rgb.shape[2:] != (160, 160, 3):
+        raise ValueError("Expected external frames [B,T,160,160,3] starting at +1")
+    b, t = future_rgb.shape[:2]
+    lengths = torch.as_tensor(lengths, device=future_rgb.device)
+    if lengths.is_floating_point():
+        raise ValueError("Frame counts must be integers")
+    if lengths.shape != (b,) or not ((lengths >= 8) & (lengths <= t)).all():
+        raise ValueError("Each window needs at least eight real future frames")
+
+    def encode(pairs):
+        z = encoder.eval()(pixels(pairs.reshape(-1, 2, 160, 160, 3)))
+        return F.layer_norm(z, (768,)).float()
+
+    near = encode(future_rgb[:, :8]).reshape(b, NEAR, 768).half().float()
+    ends = lengths.new_tensor(FAR, dtype=torch.long)
+    valid = lengths[:, None] >= ends
+    far = near.new_zeros(b, len(FAR), 25, 768)
+    if valid.any():
+        row, col = valid.nonzero(as_tuple=True)
+        indices = ends[col, None] - ends.new_tensor([2, 1])
+        pairs = future_rgb[row[:, None], indices]
+        z = encode(pairs).reshape(-1, 5, 2, 5, 2, 768)
+        far[valid] = z.mean((2, 4)).flatten(1, 2)
+    return torch.cat((near, far.flatten(1, 2)), 1), valid
+
+
+def visual_mae(prediction, targets):
+    """Same MAE per valid patch, averaged per example."""
+    labels, valid = targets
+    b = prediction.size(0)
+    if labels.shape != prediction.shape or valid.shape != (b, len(FAR)) or valid.dtype != torch.bool:
+        raise ValueError("Expected matching future maps and boolean [B,3] validity")
+    mask = F.pad(valid.repeat_interleave(25, dim=1), (NEAR, 0), value=True)
+    error = (prediction.float() - labels.detach().float()).abs().mean(-1)
+    return (error.masked_fill(~mask, 0).sum(1) / mask.sum(1)).mean()
 
 
 class ReiWAM(nn.Module):
@@ -39,6 +69,7 @@ class ReiWAM(nn.Module):
         self.blocks = nn.ModuleList(VideoBlock(block) for block in encoder.blocks)
         self.norm = encoder.norms_block[-1]
         self.action = ActionDiT()
+        self.wrist = nn.Parameter(torch.randn(1, 1, 768) * 0.02)
         self.future_query = nn.Parameter(torch.randn(1, 1, 768) * 0.02)
 
         cos, sin = rotary_grid(encoder.blocks[0].attn)
@@ -59,26 +90,27 @@ class ReiWAM(nn.Module):
 
     @torch.no_grad()
     def observe(self, rgb):
-        if rgb.shape[1:] != (4, 160, 160, 3):
-            raise ValueError("Expected four observed RGB frames per sample")
-        x = self.patch_embed(pixels(rgb)) + self.video_mod_embed
-        return x.half().float()  # Match the training cache.
+        if rgb.shape[1:] != (2, 4, 160, 160, 3):
+            raise ValueError("Expected [B,2,4,160,160,3], main then wrist")
+        x = self.patch_embed(pixels(rgb.flatten(0, 1))) + self.video_mod_embed
+        return x.half().float().unflatten(0, (len(rgb), 2))  # Match the training cache.
 
     def trajectory(self, observed, prefix, states):
-        """Return text-conditioned observations and the predicted four-map future."""
+        """Return text-conditioned observations and seven flattened future maps."""
         if states.shape != (len(observed), 4, 8):
             raise ValueError("Expected normalized robot history [B,4,8]")
         kv, mask = prefix
         batch = len(observed)
-        if observed.shape != (batch, 200, 768):
-            raise ValueError("Expected two observed tubelets [B, 200, 768]")
+        if observed.shape != (batch, 2, 200, 768):
+            raise ValueError("Expected patch embeddings [B,2,200,768]")
         if mask.ndim != 2 or mask.dtype != torch.bool or mask.size(0) != batch:
             raise ValueError("Expected a boolean text mask [B, L]")
         if kv.shape != (batch, 12, 2, 2, mask.size(1), 64):
             raise ValueError("Expected Qwen KV [B, 12, 2, 2, L, 64]")
 
-        queries = self.future_query.expand(batch, 400, -1)
-        x = torch.cat((observed, queries), dim=1)
+        main, wrist = observed.unbind(1)
+        queries = self.future_query.expand(batch, TOTAL - OBS, -1)
+        x = torch.cat((main, wrist + self.wrist, queries), dim=1)
         rotation = self.video_cos, self.video_sin
         for i, block in enumerate(self.blocks):
             if self.training and torch.is_grad_enabled():
@@ -86,7 +118,7 @@ class ReiWAM(nn.Module):
             else:
                 x = block(x, kv[:, i], mask, rotation)
         z = self.norm(x)
-        return z[:, :200], z[:, 200:].reshape(batch, 4, 100, 768)
+        return z[:, :OBS], z[:, OBS:]
 
     def prepare(self, observed, prefix, states):
         obs, future = self.trajectory(observed, prefix, states)
@@ -107,12 +139,12 @@ class ReiWAM(nn.Module):
         if tau is None:
             tau = torch.rand(len(actions), device=actions.device)
         z, context = self.prepare(observed, prefix, states)
-        if targets.shape != z.shape or actions.shape != (len(z), 8, 7):
-            raise ValueError("Expected targets [B,4,100,768] and actions [B,8,7]")
+        if actions.shape != (len(z), 8, 7):
+            raise ValueError("Expected actions [B,8,7]")
         noisy, velocity = self.apply_noise(actions, noise, tau)
         pred = self.predict_velocity(noisy, tau, context)
         flow = F.mse_loss(pred, velocity)
-        video = F.l1_loss(z, targets.detach())
+        video = visual_mae(z, targets)
         return {"loss": flow + video, "flow_mse": flow, "video_mae": video}
 
     @torch.no_grad()
