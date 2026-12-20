@@ -8,8 +8,8 @@ import numpy as np
 import pyarrow.parquet as pq
 import torch
 
-from rei_wam import ReiWAM, future_targets
-from rei_wam.backbones import load_text, load_video
+from rei_wam import InstructionReader, ReiWAM, future_targets
+from rei_wam.backbones import load_video
 
 
 def read_video(root, camera, count):
@@ -45,9 +45,14 @@ def check(assets):
     actions = standardized("action", slice(3, 11))
     encoder = load_video(assets / "vision/model.safetensors")
     policy = ReiWAM(encoder)
-    qwen, tokenizer = load_text(assets / "qwen25-05b-instruct")
-    prefix = policy.prefix(qwen, tokenizer, [prompt])
-    del qwen
+    reader = InstructionReader(assets / "internvl3-1b", "cpu")
+    assert not any(p.requires_grad for p in reader.model.parameters())
+    prefix = reader.prefill([prompt])
+    image_prefix = reader.prefill([prompt], rgb=frames[:, 0, -1])
+    assert torch.equal(prefix[1], image_prefix[1])
+    assert prefix[0].shape == image_prefix[0].shape == (1, 12, 2, 2, prefix[1].size(1), 64)
+    assert torch.isfinite(image_prefix[0]).all() and not torch.equal(prefix[0], image_prefix[0])
+    del reader
     targets = future_targets(encoder, main[None, 4:], [64])
     observed = policy.observe(frames)
     losses = policy(observed, prefix, states, targets, actions)
@@ -63,8 +68,8 @@ def check(assets):
         changed[:, 1] = 0
         _, ablated = policy.trajectory(changed, prefix, states)
         assert not torch.allclose(future, ablated)
-        for n in (1, 5):
-            out = policy.sample(observed, prefix, states, steps=n)
+        for n, cache in ((1, image_prefix), (5, prefix)):
+            out = policy.sample(observed, cache, states, steps=n)
             assert out.shape == (1, 8, 7) and torch.isfinite(out).all()
     print("Passed dual-camera forward, backward, wrist sensitivity and both samplers.")
 

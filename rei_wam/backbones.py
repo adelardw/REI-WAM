@@ -1,6 +1,5 @@
 """Local weights only. Put the upstream vjepa2 checkout on PYTHONPATH."""
 
-import torch
 from safetensors.torch import load_file
 
 
@@ -19,11 +18,3 @@ def load_video(path):
     )
     encoder.load_state_dict(load_file(str(path)))
     return encoder.requires_grad_(False).eval()
-
-
-def load_text(path):
-    from transformers import AutoModel, AutoTokenizer
-
-    tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
-    model = AutoModel.from_pretrained(path, local_files_only=True, dtype=torch.float32)
-    return model.requires_grad_(False).eval(), tokenizer

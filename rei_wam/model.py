@@ -76,18 +76,6 @@ class ReiWAM(nn.Module):
         self.register_buffer("video_cos", cos, persistent=False)
         self.register_buffer("video_sin", sin, persistent=False)
 
-    @staticmethod
-    @torch.no_grad()
-    def prefix(qwen, tokenizer, instructions):
-        """One Qwen prefill. Keep layers 2, 4, ..., 24 in one-based numbering."""
-        tokens = tokenizer([s + "\n" for s in instructions], padding=True, return_tensors="pt")
-        tokens = tokens.to(qwen.device)
-        valid = tokens.attention_mask.bool()
-        positions = (valid.long().cumsum(1) - 1).clamp_min(0)
-        cache = qwen.eval()(**tokens, position_ids=positions, use_cache=True).past_key_values
-        layers = [torch.stack((layer.keys, layer.values), dim=1) for layer in cache.layers[1::2]]
-        return torch.stack(layers, dim=1).half(), valid
-
     @torch.no_grad()
     def observe(self, rgb):
         if rgb.shape[1:] != (2, 4, 160, 160, 3):
@@ -106,7 +94,7 @@ class ReiWAM(nn.Module):
         if mask.ndim != 2 or mask.dtype != torch.bool or mask.size(0) != batch:
             raise ValueError("Expected a boolean text mask [B, L]")
         if kv.shape != (batch, 12, 2, 2, mask.size(1), 64):
-            raise ValueError("Expected Qwen KV [B, 12, 2, 2, L, 64]")
+            raise ValueError("Expected InternVL KV [B, 12, 2, 2, L, 64]")
 
         main, wrist = observed.unbind(1)
         queries = self.future_query.expand(batch, TOTAL - OBS, -1)

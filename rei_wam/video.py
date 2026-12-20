@@ -8,7 +8,7 @@ from .grid import OBS, coordinates
 
 
 def text_heads(kv, dtype):
-    """Expand two Qwen KV heads to twelve. K already contains text RoPE."""
+    """Expand two InternVL KV heads to twelve. K already contains text RoPE."""
     k, v = kv.detach().to(dtype).unbind(1)
     # [real_0 ... real_31, imag_0 ... imag_31] -> interleaved pairs
     k = k.unflatten(-1, (2, 32)).transpose(-2, -1).flatten(-2)

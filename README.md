@@ -6,7 +6,7 @@ This experimental branch starts from the measured single-camera configuration at
 
 ## Architecture
 
-1. **Instruction.** Frozen Qwen2.5-0.5B-Instruct supplies text keys and values from layers 2, 4, …, 24. Each video block reads its corresponding prefix. Text keys retain their original rotary positions.
+1. **Instruction.** Frozen [InternVL3-1B-hf](https://huggingface.co/OpenGVLab/InternVL3-1B-hf) supplies text keys and values from layers 2, 4, …, 24. Each video block reads its corresponding prefix. Text keys retain their original rotary positions.
 2. **Observations.** Four synchronized RGB frames per view form 200 tokens per camera. A learned 768-channel vector identifies wrist patches. Both views use the same times and spatial coordinates. Observations can attend to both histories and text, with no access to forecast queries.
 3. **Forecast.** A single learned query is repeated at 475 positions. V-JEPA processes all 875 tokens through its 12 blocks once per replan. Future queries attend bidirectionally to the entire sequence and text. Temporal RoPE advances one position per frame pair. Distant queries use actual offsets and the centers of 2 × 2 patch groups.
 4. **Action.** Eight noisy 7D action tokens attend to four robot-state tokens and each other. Each action block also reads text and visual memory in one softmax. The same visual memory is reused during Euler integration. Robot states bypass the visual encoder.
@@ -23,7 +23,7 @@ This experimental branch starts from the measured single-camera configuration at
 | Component | This branch | Action-Conditioned 100k |
 |---|---|---|
 | Trainable expert weights | 3,110,407 | 4,290,056 |
-| Text access | Qwen layers 12 and 24, plus visual conditioning | Through forecast maps |
+| Text access | InternVL language layers 12 and 24, plus visual conditioning | Through forecast maps |
 | Direct observation access | Both camera histories | None |
 | Visual keys and values | Split each 768-vector into 12 heads of 64 channels, K = V = Z | LayerNorm and a learned 768 → 1536 projection |
 | Distant maps | Same softmax as text, observations and near maps in block 2 | Separate attention with a learned scalar gate in block 2 |
@@ -40,7 +40,8 @@ The frozen encoder independently encodes external-camera pairs ending at offsets
 # future_rgb is [B, T, 160, 160, 3], starting at t+1, external only.
 # lengths counts real frames within the episode, excluding padding.
 observed = policy.observe(rgb)
-prefix = policy.prefix(qwen, tokenizer, instructions)
+reader = InstructionReader("assets/internvl3-1b", device=rgb.device)
+prefix = reader.prefill(instructions)
 targets = future_targets(encoder, future_rgb, lengths)
 losses = policy(observed, prefix, states, targets, actions)
 losses["loss"].backward()
@@ -49,11 +50,13 @@ policy.eval()
 chunk = policy.sample(observed, prefix, states, steps=5)
 ```
 
+The default rollout uses a text-only prefill, as in Action-Conditioned. Reuse this cache while the instruction stays fixed. To condition the text on the latest external frame, call `reader.prefill(instructions, rgb=rgb[:, 0, -1])` at each replan. The reader exports only instruction positions, undoing the constant image offset on rotated keys. Both cameras always feed V-JEPA. Regenerate any old text caches with InternVL.
+
 Supply normalized states [B,4,8] and actions [B,8,7]. Align the first action with the last observed frame. Require eight future frames and supply up to 64 for long-range supervision. The [training step](rei_wam/training.py) retains the original paired batch schedule and handles the validity mask. The outer training and simulator jobs are external.
 
 ## Checks
 
-Run `python -m unittest discover -s tests -v`. The optional CPU check uses local Qwen and V-JEPA weights plus the first LIBERO-Spatial episode. Install the requirements, NumPy, PyArrow and FFmpeg. Under the assets directory provide `vjepa2/` (upstream code), `vision/model.safetensors`, `qwen25-05b-instruct/` and `dataset/libero_spatial/` in LeRobot v3 format.
+Run `python -m unittest discover -s tests -v`. The optional CPU check uses local InternVL and V-JEPA weights plus the first LIBERO-Spatial episode. Install the requirements, NumPy, PyArrow and FFmpeg. Under the assets directory provide `vjepa2/` (upstream code), `vision/model.safetensors`, `internvl3-1b/` and `dataset/libero_spatial/` in LeRobot v3 format.
 
 ```bash
 PYTHONPATH=assets/vjepa2 python check_libero.py assets
