@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -125,14 +125,17 @@ def calibrate(model, encoder, data, opt, budget, micro):
 
 
 @torch.no_grad()
-def validate(model, encoder, data, micro, weight, far_labels=None):
-    """Fixed common noise. Separate closed-end visual check from the five Euler times."""
+def validate(model, encoder, data, micro, weight, far_labels=None, *, budget):
+    """One draw per window from the training law, paired across checkpoints."""
+    if budget.multiscale and far_labels is None:
+        raise ValueError("Multiscale validation requires far targets")
+    was_training = model.training
     model.eval()
     n = len(data.ids)
-    noise = torch.randn(n, 8, 7, generator=torch.Generator().manual_seed(2027)).to(
-        data.device
-    )
-    sums = torch.zeros(6, 3, dtype=torch.float64)
+    gen = torch.Generator().manual_seed(2027)
+    noise = torch.randn(n, 8, 7, generator=gen, device="cpu").to(data.device)
+    tau = draw_time(replace(budget, batch=n), gen).to(data.device)
+    sums = torch.zeros(3, dtype=torch.float64)
     distant = torch.zeros(3, dtype=torch.float64)
     for start in range(0, n, micro):
         ids = np.arange(start, min(start + micro, n))
@@ -141,44 +144,41 @@ def validate(model, encoder, data, micro, weight, far_labels=None):
             states = batch["states"]
             h = model.prepare(batch["frames"], batch["prefix"], states)
             if far_labels is not None:
-                # Match the first solver call at pure noise. No expert commands.
                 rgb, indices, valid = far_labels
                 frames = torch.as_tensor(
                     rgb[indices[ids][valid[ids]]], device=data.device
                 )
                 mask = torch.as_tensor(valid[ids], device=data.device)
                 y = far_targets(encoder, frames, mask)
-                _, far = model.predictor(h, noise[ids], states.new_zeros(len(ids)))
+                batch["targets"] = (batch["targets"], y, mask)
+                _, far = model.predictor(h, noise[ids], tau[ids])
                 gap = (far.float() - y).abs().mean((2, 3))
                 distant += gap.masked_fill(~mask, 0).sum(0).cpu()
-            for i in range(5):
-                t = states.new_full((len(ids),), i / 5)
-                flow, visual = model.losses(
-                    h,
-                    states,
-                    batch["actions"],
-                    batch["targets"],
-                    noise[ids],
-                    t,
-                    clean=len(ids) if i == 0 else 0,
-                )
-                sums[i, 0] += flow.sum().cpu()
-                sums[i, 1:] += visual[: len(ids)].sum(0).cpu()
-                if i == 0:
-                    sums[5, 1:] += visual[len(ids) :].sum(0).cpu()
+            flow, visual = model.losses(
+                h,
+                states,
+                batch["actions"],
+                batch["targets"],
+                noise[ids],
+                tau[ids],
+                clean=len(ids),
+            )
+            noisy, clean = visual.chunk(2)
+            visual = (12 * noisy + clean) / 13
+            sums[0] += flow.sum().cpu()
+            sums[1:] += visual.sum(0).cpu()
     means = sums / n
-    fm, mae, motion = means[:5].mean(0).tolist()
-    clean = means[5, 1:].sum().item()
+    fm, mae, motion = means.tolist()
+    model.train(was_training)
     if not torch.isfinite(means).all():
         raise ValueError("Nonfinite validation")
-    model.train()
     extra = {}
     if far_labels is not None:
         counts = torch.as_tensor(far_labels[2].sum(0))
         if not (counts > 0).all() or not distant.isfinite().all():
             raise ValueError("Invalid far validation coverage")
         extra = {
-            "far_mae_tau0": (distant / counts).tolist(),
+            "far_mae_by_horizon": (distant / counts).tolist(),
             "far_counts": counts.tolist(),
             "far_gate": float(model.expert.far_gate.tanh()),
         }
@@ -186,10 +186,10 @@ def validate(model, encoder, data, micro, weight, far_labels=None):
         **extra,
         "episodes": n,
         "flow": fm,
+        "flow_sampling": {"time": budget.time, "seed": 2027, "draws_per_window": 1},
         "video_mae": mae,
         "motion_mse": motion,
-        "clean_visual": clean,
-        "loss": fm + weight * (12 * (mae + motion) + clean) / 13,
+        "loss": fm + weight * (mae + motion),
         "weight": weight,
     }
 
@@ -235,6 +235,7 @@ def train(args):
         else None,
         smoke=args.smoke,
         seed=1912,
+        experiment_variant="control1912",
         revision=REVISION,
         suites=list(suites),
         steps=budget.steps,
@@ -366,6 +367,7 @@ def train(args):
                 args.micro,
                 weight,
                 data.validation_far(args.run) if budget.multiscale else None,
+                budget=budget,
             ),
         )
         print(json.dumps(report), flush=True)

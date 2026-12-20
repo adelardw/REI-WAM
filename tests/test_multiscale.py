@@ -34,7 +34,7 @@ class MultiscaleTests(unittest.TestCase):
         self.assertFalse(torch.allclose(shifted, keys))
 
     @torch.no_grad()
-    def test_old_forecast_and_action_prefix(self):
+    def test_both_scales_ignore_command_values(self):
         base, expanded = Forecast().eval(), Forecast(True).eval()
         expanded.load_state_dict(base.state_dict())
         obs = torch.randn(2, 2, 200, 768)
@@ -50,8 +50,8 @@ class MultiscaleTests(unittest.TestCase):
         other = x.clone()
         other[:, 6:] += 1
         z1, f1 = expanded(h, other, t)
-        torch.testing.assert_close(z[:, :3], z1[:, :3])
-        self.assertFalse(torch.allclose(f, f1))
+        torch.testing.assert_close(z, z1, rtol=0, atol=0)
+        torch.testing.assert_close(f, f1, rtol=0, atol=0)
         torch.testing.assert_close(expanded(h, x, t * 0), expanded(h, other, t * 0))
 
     def test_gate_opens_without_changing_parent_policy(self):

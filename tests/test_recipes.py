@@ -25,7 +25,7 @@ class ForecastTests(unittest.TestCase):
         self.h = torch.randn(2, 400, 384)
 
     @torch.no_grad()
-    def test_prefix_and_gate(self):
+    def test_command_invariance_and_time_gate(self):
         p = Forecast().eval()
         z0 = p(self.h, self.x, torch.zeros(2))
         torch.testing.assert_close(
@@ -34,12 +34,9 @@ class ForecastTests(unittest.TestCase):
         t = torch.tensor([0.137, 0.731])
         z = p(self.h, self.x, t)
         self.assertEqual(z.shape, (2, 4, 100, 768))
-        for end in (2, 4, 6):
-            changed = self.x.clone()
-            changed[:, end:] += 1
-            other = p(self.h, changed, t)
-            self.assertTrue(torch.equal(z[:, : end // 2], other[:, : end // 2]))
-            self.assertFalse(torch.equal(z[:, end // 2 :], other[:, end // 2 :]))
+        for changed in (-self.x, torch.zeros_like(self.x), torch.randn_like(self.x)):
+            torch.testing.assert_close(z, p(self.h, changed, t), atol=0, rtol=0)
+        self.assertFalse(torch.equal(z, z0))
 
     def test_forecast_is_only_visual_path(self):
         m = ForecastPolicy(fake_encoder())

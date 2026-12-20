@@ -65,7 +65,7 @@ class Forecast(Predictor):
 
     def forward(self, h, x, tau):
         t = tau.reshape(-1, 1, 1)
-        kv = self.kv_norm(self.command(x) + self.slots + self.time(t))
+        kv = self.kv_norm(self.command(torch.zeros_like(x)) + self.slots + self.time(t))
         delta = self.read(
             self.q_norm(h), kv, kv, attn_mask=self.blocked, need_weights=False
         )[0]
