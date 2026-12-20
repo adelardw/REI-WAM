@@ -64,7 +64,7 @@ class JointPolicyTest(unittest.TestCase):
         torch.manual_seed(8)
         m = ReiWAM(fake_encoder())
         params = [p for p in m.parameters() if p.requires_grad]
-        self.assertEqual(sum(p.numel() for p in params), 3_701_767)
+        self.assertEqual(sum(p.numel() for p in params), 4_882_951)
         opt = optimizer_for(m)
         trained = [id(p) for g in opt.param_groups for p in g["params"]]
         self.assertCountEqual(trained, [id(p) for p in params])
@@ -81,6 +81,9 @@ class JointPolicyTest(unittest.TestCase):
         for loss in (flow, video):
             grad = torch.autograd.grad(loss, query, retain_graph=True)[0]
             self.assertGreater(grad.norm(), 0)
+        grad = torch.autograd.grad(flow, m.action.visual_kv.weight, retain_graph=True)[0]
+        for part in grad.chunk(2):
+            self.assertGreater(part.norm(), 0)
         losses["loss"].backward()
         self.assertIsNone(targets.grad)
         self.assertGreater(m.wrist.grad.norm(), 0)

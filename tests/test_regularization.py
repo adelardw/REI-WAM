@@ -26,7 +26,7 @@ class RegularizationTests(unittest.TestCase):
         block = ActionDiT().blocks[0]
         self.assertEqual(block.self_attn.dropout, 0.05)
         self.assertEqual(block.ff[1][1].p, 0.02)
-        args = (torch.randn(1,8,256), torch.randn(1,12,875,64))
+        args = (torch.randn(1, 8, 256), torch.randn(2, 1, 12, 875, 64).unbind())
         fn = torch.nn.functional.scaled_dot_product_attention
         with patch("torch.nn.functional.scaled_dot_product_attention", wraps=fn) as sdpa:
             block.cross.train()(*args)

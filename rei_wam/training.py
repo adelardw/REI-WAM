@@ -50,12 +50,14 @@ def prepare_inputs(model, observed, prefix, step, seed, augment):
 
 
 def train_step(model, optimizer, step, observed, prefix, states, targets, actions,
-               *, seed=1912, augment=True):
-    """Order: 12 Spatial, 6 Goal, then 3 adjacent pairs with different goals."""
+               *, seed=1912, augment=True, metrics=None):
+    """Order: 18 ordinary windows, then 3 adjacent pairs with different goals."""
     if len(actions) != 24 or not 1 <= step <= 50_000:
         raise ValueError("Expected 24 samples and a one-based step in [1, 50000]")
     observed, prefix = prepare_inputs(model, observed, prefix, step, seed, augment)
     model.train()
+    if hasattr(model, "blocks"):
+        model.blocks.eval()  # Keep frozen dropout off. LoRA gradients remain enabled.
     progress = max(0, step - 300) / (50_000 - 300)
     factor = min(1, step / 300) * (0.1 + 0.45 * (1 + math.cos(math.pi * progress)))
     for group, peak in zip(optimizer.param_groups, (1e-4, 2.2e-4)):
@@ -70,6 +72,7 @@ def train_step(model, optimizer, step, observed, prefix, states, targets, action
     kv, valid = prefix
     optimizer.zero_grad(set_to_none=True)
     total = 0.0
+    parts = {"flow_mse": 0.0, "video_mae": 0.0}
     # Keep both members of each instruction pair free of independent dropout.
     # eval() only changes module behavior. Gradients still update the expert.
     try:
@@ -88,8 +91,13 @@ def train_step(model, optimizer, step, observed, prefix, states, targets, action
             loss = losses["loss"] * ((end - start) / 24)
             loss.backward()
             total += loss.detach()
+            if metrics is not None:
+                for key in parts:
+                    parts[key] += losses[key].detach() * ((end - start) / 24)
     finally:
         model.action.train()
-    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+    norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
     optimizer.step()
+    if metrics is not None:
+        metrics.update({k: v.item() for k, v in parts.items()}, grad_norm=norm.item())
     return total.item()

@@ -1,10 +1,10 @@
 # REI-WAM
 
-**Dual-camera V-JEPA with direct multi-horizon prediction** · 3,701,767 trainable parameters · No separate Predictor
+**Dual-camera V-JEPA with direct multi-horizon prediction** · 4,882,951 trainable parameters · No separate Predictor
 
 This experimental branch starts from the measured single-camera configuration at `80b863a`. Its LoRA rank is 16 with alpha 32. The two Action DiT blocks use width 256 and eight self-attention heads. The historical configuration patch has already been applied. Previous scores, checkpoints and figures belong to the [single-camera experiment](https://github.com/adelardw/REI-WAM/tree/without-predictor).
 
-Compared with the dual-camera baseline at `5f359d6`, this branch removes direct InternVL keys and values from both Action Expert blocks. All 12 V-JEPA blocks retain their language inputs. Weight shapes and parameter counts are unchanged.
+This branch adds a shared visual LayerNorm and learned key and value projections to the dual-camera baseline at `c62a69c`. The 1,181,184 additional parameters require training. All 12 V-JEPA blocks read InternVL keys and values. The Action Expert receives language through the visual representations only.
 
 ## Architecture
 
@@ -20,14 +20,23 @@ Compared with the dual-camera baseline at `5f359d6`, this branch removes direct 
 | External +2, +4, +6, +8 | 400–799 | 4 × 10 × 10 | One map per action pair | All |
 | External +16, +32, +64 | 800–874 | 3 × 5 × 5 | Hidden | All |
 
+### Visual cross-attention
+
+$$
+Z = [Z_{\mathrm{obs}}; Z_{\mathrm{future}}], \quad
+[K,V] = \mathrm{LayerNorm}(Z) [W_K,W_V]
+$$
+
+The expert projects all 875 visual tokens once per replan. The two halves of one linear layer have independent weights. Both action blocks reuse these keys and values across Euler steps. Each block has its own query and output projections and mask. Each of the 12 heads uses 64 channels.
+
 ### Action Expert comparison
 
 | Component | This branch | Action-Conditioned 100k |
 |---|---|---|
-| Trainable expert weights | 3,110,407 | 4,290,056 |
+| Trainable expert weights | 4,291,591 | 4,290,056 |
 | Text access | Through observation and forecast maps | Through forecast maps |
 | Direct observation access | Both camera histories | None |
-| Visual keys and values | Split each 768-vector into 12 heads of 64 channels, K = V = Z | LayerNorm and a learned 768 → 1536 projection |
+| Visual keys and values | Shared LayerNorm and bias-free 768 → 1536 projection | LayerNorm and a learned 768 → 1536 projection |
 | Distant maps | Same softmax as observations and near maps in block 2 | Separate attention with a learned scalar gate in block 2 |
 | Across flow steps | Fixed visual memory | Update forecast using noisy commands and flow time |
 
@@ -54,11 +63,11 @@ chunk = policy.sample(observed, prefix, states, steps=5)
 
 The default rollout uses a text-only prefill, as in Action-Conditioned. Reuse this cache while the instruction stays fixed. To condition the text on the latest external frame, call `reader.prefill(instructions, rgb=rgb[:, 0, -1])` at each replan. The reader exports only instruction positions, undoing the constant image offset on rotated keys. Both cameras always feed V-JEPA. Regenerate any old text caches with InternVL.
 
-Supply normalized states [B,4,8] and actions [B,8,7]. Align the first action with the last observed frame. Require eight future frames and supply up to 64 for long-range supervision. The [training step](rei_wam/training.py) retains the original paired batch schedule and handles the validity mask. The outer training and simulator jobs are external.
+Supply normalized states [B,4,8] and actions [B,8,7]. Align the first action with the last observed frame. Require eight future frames and supply up to 64 for long-range supervision. The [training step](rei_wam/training.py) retains the original paired batch schedule and handles the validity mask. Simulator rollouts run separately.
 
 ## Training regularization
 
-The Action DiT applies 5% dropout to self-attention and joint attention weights, and 2% after the FFN activation. The last three instruction pairs in the original 24-window schedule share time, noise and photometric factors. Their expert dropout is off to avoid independent masks within a pair. They still contribute gradients with the same per-example weight. Sampling disables dropout and restores the previous mode. Use `policy.eval()` for validation. These settings are experimental.
+The Action DiT applies 5% dropout to self-attention and visual cross-attention weights, and 2% after the FFN activation. The last three instruction pairs in the original 24-window schedule share time, noise and photometric factors. Their expert dropout is off to avoid independent masks within a pair. They still contribute gradients with the same per-example weight. Sampling disables dropout and restores the previous mode. Use `policy.eval()` for validation. These settings are experimental.
 
 For augmentation, pass **raw RGB** as the fourth argument of `train_step`. Each window has a 70% chance of receiving brightness, contrast and saturation factors sampled independently from [0.8, 1.2] and held fixed across views and time. Only observations change. Future targets and geometric alignment stay intact. For text-only prefill use the cached prefix. For image-conditioned prefill pass a function so the reader sees the transformed image.
 
@@ -70,6 +79,12 @@ loss = train_step(policy, optimizer, step, rgb, prefix_fn, states, targets, acti
 ```
 
 Precomputed patch inputs require explicit `augment=False`. The unaugmented forward example above illustrates the loss only.
+
+### Training protocol
+
+Run `python -m recipes.train ROOT OUT` with the V-JEPA checkout on PYTHONPATH, local weights under ROOT/assets, pinned LeRobot suites under ROOT/source and aligned 160 × 160 RGB streams under ROOT/prepared. The validation streams contain 12 frames per selected episode. The runner requires PyArrow, SciPy, NumPy and FFmpeg. Use a fresh output directory or pass `--resume PATH` for this architecture.
+
+Train from scratch on Spatial, Object, Goal and Long for 50,000 updates with 18 random windows and three matched pairs per update. Hold out LIBERO-90. Evaluate loss on 128 fixed windows from distinct episodes with instructions absent from training. Each window uses one fixed Gaussian noise tensor and one uniform flow time (seed 2027). Report Flow MSE and visual MAE separately at initialization, 5k and each 10k. The primary endpoint is 50k. These offline losses do not measure rollout success.
 
 ## Checks
 

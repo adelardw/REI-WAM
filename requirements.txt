@@ -3,3 +3,6 @@ torchvision
 timm==1.0.22
 transformers==5.12.1
 safetensors>=0.5
+numpy
+pyarrow
+scipy

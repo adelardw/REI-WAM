@@ -24,8 +24,8 @@ class AdaLN(nn.Module):
         return self.norm(x) * (1 + scale) + shift
 
 
-class SplitZAttention(nn.Module):
-    """Each head reads 64 channels of Z directly as both visual K and V."""
+class VisualAttention(nn.Module):
+    """Read projected visual keys and values with a block-specific mask."""
 
     def __init__(self, width, local):
         super().__init__()
@@ -38,10 +38,11 @@ class SplitZAttention(nn.Module):
             visible[:, OBS:OBS + NEAR] = pair == torch.arange(NEAR)[None, :] // 100
         self.register_buffer("visible", visible, persistent=False)
 
-    def forward(self, query, z):
+    def forward(self, query, visual_kv):
+        k, v = visual_kv
         q = self.q_proj(query).unflatten(-1, (12, 64)).transpose(1, 2)
         y = F.scaled_dot_product_attention(
-            q, z, z, attn_mask=self.visible,
+            q, k, v, attn_mask=self.visible,
             dropout_p=ATTENTION_DROPOUT if self.training else 0.0,
         )
         return self.out_proj(y.transpose(1, 2).flatten(2))
@@ -54,7 +55,7 @@ class ActionBlock(nn.Module):
         self.before_cross = AdaLN(width)
         self.before_ff = AdaLN(width)
         self.self_attn = nn.MultiheadAttention(width, 8, dropout=ATTENTION_DROPOUT, batch_first=True)
-        self.cross = SplitZAttention(width, local)
+        self.cross = VisualAttention(width, local)
         # Preserve parameter names ff.0 and ff.2 for existing checkpoints.
         self.ff = nn.Sequential(
             nn.Linear(width, 3 * width),
@@ -62,18 +63,20 @@ class ActionBlock(nn.Module):
             nn.Linear(3 * width, width),
         )
 
-    def forward(self, x, time, z, history):
+    def forward(self, x, time, visual_kv, history):
         q = self.before_self(x, time)
         # Only the action queries update. All four state tokens remain read-only.
         memory = torch.cat((history, q), dim=1)
         x = x + self.self_attn(q, memory, memory, need_weights=False)[0]
-        x = x + self.cross(self.before_cross(x, time), z)
+        x = x + self.cross(self.before_cross(x, time), visual_kv)
         return x + self.ff(self.before_ff(x, time))
 
 
 class ActionDiT(nn.Module):
     def __init__(self, width=256):
         super().__init__()
+        self.visual_norm = nn.LayerNorm(768)
+        self.visual_kv = nn.Linear(768, 2 * 768, bias=False)
         self.state_proj = nn.Linear(8, width)
         self.state_pos = nn.Parameter(torch.randn(1, 4, width) * 0.02)
         self.state_norm = nn.LayerNorm(width)
@@ -100,15 +103,17 @@ class ActionDiT(nn.Module):
         if states.shape != (batch, 4, 8):
             raise ValueError("Expected normalized robot history [B,4,8]")
         z = torch.cat((obs, future), dim=1)
-        visual = z.unflatten(-1, (12, 64)).transpose(1, 2)
+        projected = self.visual_kv(self.visual_norm(z))
+        # [B, tokens, 2, heads, channels] -> two [B, heads, tokens, channels]
+        k, v = projected.unflatten(-1, (2, 12, 64)).transpose(1, 3).unbind(2)
         history = self.state_norm(self.state_proj(states) + self.state_pos)
-        return visual, history
+        return (k, v), history
 
     def forward(self, noisy, tau, context):
-        z, history = context
+        visual_kv, history = context
         angles = tau.reshape(len(noisy), 1) * self.freq
         time = self.time(torch.cat((angles.cos(), angles.sin()), dim=-1))
         x = self.noisy(noisy) + self.chunk
         for block in self.blocks:
-            x = block(x, time, z, history)
+            x = block(x, time, visual_kv, history)
         return self.out(self.final_norm(x, time))

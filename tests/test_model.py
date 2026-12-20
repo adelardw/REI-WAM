@@ -42,7 +42,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_action_visibility_and_gradient(self):
         dit = ActionDiT().eval()
-        self.assertEqual(sum(p.numel() for p in dit.parameters()), 3_110_407)
+        self.assertEqual(sum(p.numel() for p in dit.parameters()), 4_291_591)
         local, global_block = dit.blocks
         for i, mask in enumerate(local.cross.visible):
             self.assertEqual(mask.sum(), 500)
@@ -56,9 +56,12 @@ class PolicyTests(unittest.TestCase):
         time = torch.tensor([0.3])
         visual, history = dit.context(obs, z, states)
         self.assertEqual(history.shape, (1, 4, 256))
-        torch.testing.assert_close(
-            visual.transpose(1, 2).flatten(2), torch.cat((obs, z), dim=1)
-        )
+        normalized = dit.visual_norm(torch.cat((obs, z), dim=1))
+        for heads, weight in zip(visual, dit.visual_kv.weight.chunk(2), strict=True):
+            self.assertEqual(heads.shape, (1, 12, 875, 64))
+            torch.testing.assert_close(
+                heads.transpose(1, 2).flatten(2), normalized @ weight.T
+            )
         v = dit(x, time, (visual, history))
         v.square().mean().backward()
         self.assertTrue((z.grad.abs().sum(-1) > 0).all())
@@ -75,7 +78,7 @@ class PolicyTests(unittest.TestCase):
                 block.cross.out_proj.weight.copy_(torch.eye(256, 768))
             z = torch.ones(1, 12, 875, 64)
             z[:, :, :400] *= 2
-            out = block.cross(torch.zeros(1, 8, 256), z)
+            out = block.cross(torch.zeros(1, 8, 256), (torch.zeros_like(z), z))
             torch.testing.assert_close(
                 out, torch.full_like(out, (count + 400) / count)
             )
