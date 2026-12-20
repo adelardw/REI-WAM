@@ -110,7 +110,7 @@ class ReiWAM(nn.Module):
 
     def prepare(self, observed, prefix, states):
         obs, future = self.trajectory(observed, prefix, states)
-        return future, self.action.context(obs, future, prefix, states)
+        return future, self.action.context(obs, future, states)
 
     @staticmethod
     def apply_noise(actions, noise, tau):

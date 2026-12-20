@@ -54,12 +54,12 @@ class PolicyTests(unittest.TestCase):
         states = torch.randn(1, 4, 8, requires_grad=True)
         x = torch.randn(1, 8, 7)
         time = torch.tensor([0.3])
-        v = dit(x, time, dit.context(obs, z, (self.kv, self.mask), states))
-        self.kv = self.kv.clone()
-        self.kv[..., 1, :] += 100
+        visual, history = dit.context(obs, z, states)
+        self.assertEqual(history.shape, (1, 4, 256))
         torch.testing.assert_close(
-            v, dit(x, time, dit.context(obs, z, (self.kv, self.mask), states))
+            visual.transpose(1, 2).flatten(2), torch.cat((obs, z), dim=1)
         )
+        v = dit(x, time, (visual, history))
         v.square().mean().backward()
         self.assertTrue((z.grad.abs().sum(-1) > 0).all())
 
@@ -75,10 +75,9 @@ class PolicyTests(unittest.TestCase):
                 block.cross.out_proj.weight.copy_(torch.eye(256, 768))
             z = torch.ones(1, 12, 875, 64)
             z[:, :, :400] *= 2
-            tk = torch.zeros(1, 12, 2, 64)
-            out = block.cross(torch.zeros(1, 8, 256), z, (tk, tk, self.mask))
+            out = block.cross(torch.zeros(1, 8, 256), z)
             torch.testing.assert_close(
-                out, torch.full_like(out, (count + 400) / (count + 1))
+                out, torch.full_like(out, (count + 400) / count)
             )
 
     def test_flow_direction(self):

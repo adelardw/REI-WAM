@@ -4,12 +4,14 @@
 
 This experimental branch starts from the measured single-camera configuration at `80b863a`. Its LoRA rank is 16 with alpha 32. The two Action DiT blocks use width 256 and eight self-attention heads. The historical configuration patch has already been applied. Previous scores, checkpoints and figures belong to the [single-camera experiment](https://github.com/adelardw/REI-WAM/tree/without-predictor).
 
+Compared with the dual-camera baseline at `5f359d6`, this branch removes direct InternVL keys and values from both Action Expert blocks. All 12 V-JEPA blocks retain their language inputs. Weight shapes and parameter counts are unchanged.
+
 ## Architecture
 
 1. **Instruction.** Frozen [InternVL3-1B-hf](https://huggingface.co/OpenGVLab/InternVL3-1B-hf) supplies text keys and values from layers 2, 4, …, 24. Each video block reads its corresponding prefix. Text keys retain their original rotary positions.
 2. **Observations.** Four synchronized RGB frames per view form 200 tokens per camera. A learned 768-channel vector identifies wrist patches. Both views use the same times and spatial coordinates. Observations can attend to both histories and text, with no access to forecast queries.
 3. **Forecast.** A single learned query is repeated at 475 positions. V-JEPA processes all 875 tokens through its 12 blocks once per replan. Future queries attend bidirectionally to the entire sequence and text. Temporal RoPE advances one position per frame pair. Distant queries use actual offsets and the centers of 2 × 2 patch groups.
-4. **Action.** Eight noisy 7D action tokens attend to four robot-state tokens and each other. Each action block also reads text and visual memory in one softmax. The same visual memory is reused during Euler integration. Robot states bypass the visual encoder.
+4. **Action.** Eight noisy 7D action tokens attend to four robot-state tokens and each other. Cross-attention reads only visual tokens. Each action can read 500 tokens in the first block and all 875 in the second. The same visual memory is reused during Euler integration. Robot states bypass the visual encoder.
 
 | Visual memory | Token range | Grid | Action block 1 | Action block 2 |
 |---|---:|---|---|---|
@@ -23,13 +25,13 @@ This experimental branch starts from the measured single-camera configuration at
 | Component | This branch | Action-Conditioned 100k |
 |---|---|---|
 | Trainable expert weights | 3,110,407 | 4,290,056 |
-| Text access | InternVL language layers 12 and 24, plus visual conditioning | Through forecast maps |
+| Text access | Through observation and forecast maps | Through forecast maps |
 | Direct observation access | Both camera histories | None |
 | Visual keys and values | Split each 768-vector into 12 heads of 64 channels, K = V = Z | LayerNorm and a learned 768 → 1536 projection |
-| Distant maps | Same softmax as text, observations and near maps in block 2 | Separate attention with a learned scalar gate in block 2 |
+| Distant maps | Same softmax as observations and near maps in block 2 | Separate attention with a learned scalar gate in block 2 |
 | Across flow steps | Fixed visual memory | Update forecast using noisy commands and flow time |
 
-Both experts use time-conditioned AdaLN, bidirectional action self-attention with state history, local then global visual attention, and a 7D velocity output. Direct text and observation access allows the policy to bypass future information. Test that dependency before interpreting success rates as evidence of planning.
+Both experts use time-conditioned AdaLN, bidirectional action self-attention with state history, local then global visual attention, and a 7D velocity output. The expert can still read instruction information from observation maps alone. To test whether the forecast affects actions, swap future maps across examples while holding observations, state and noise fixed. Compare against intact forecasts on the same starts. Sensitivity alone does not establish accurate dynamics.
 
 ## Supervision
 

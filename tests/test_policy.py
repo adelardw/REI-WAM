@@ -40,6 +40,26 @@ def fake_encoder():
 
 
 class JointPolicyTest(unittest.TestCase):
+    @torch.no_grad()
+    def test_instruction_reaches_actions_only_through_visual_maps(self):
+        torch.manual_seed(19)
+        policy = ReiWAM(fake_encoder()).eval()
+        obs = torch.randn(1, 2, 200, 768)
+        states = torch.randn(1, 4, 8)
+        noise = torch.randn(1, 8, 7)
+        kv = torch.randn(1, 12, 2, 2, 3, 64)
+        mask = torch.ones(1, 3, dtype=torch.bool)
+        first, second = (kv, mask), (-kv, mask)
+        maps = policy.trajectory(obs, first, states)
+        changed = policy.trajectory(obs, second, states)
+        for a, b in zip(maps, changed):
+            self.assertFalse(torch.allclose(a, b))
+
+        with patch.object(policy, "trajectory", return_value=maps):
+            a = policy.sample(obs, first, states, noise=noise, steps=1)
+            b = policy.sample(obs, second, states, noise=noise, steps=1)
+            torch.testing.assert_close(a, b, atol=0, rtol=0)
+
     def test_policy(self):
         torch.manual_seed(8)
         m = ReiWAM(fake_encoder())
