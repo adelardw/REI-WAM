@@ -73,6 +73,9 @@ class JointPolicyTest(unittest.TestCase):
         with patch.object(m, "trajectory", wraps=m.trajectory) as forecast:
             chunk = m.sample(obs, prefix, states, noise=actions)
             self.assertEqual(forecast.call_count, 1)
+        m.train()
+        torch.testing.assert_close(m.sample(obs, prefix, states, noise=actions), chunk)
+        self.assertTrue(m.action.training)
         self.assertEqual(chunk.shape, (1, 8, 7))
         self.assertTrue(torch.isfinite(chunk).all())
         with self.assertRaises(ValueError):

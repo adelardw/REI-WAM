@@ -54,6 +54,21 @@ The default rollout uses a text-only prefill, as in Action-Conditioned. Reuse th
 
 Supply normalized states [B,4,8] and actions [B,8,7]. Align the first action with the last observed frame. Require eight future frames and supply up to 64 for long-range supervision. The [training step](rei_wam/training.py) retains the original paired batch schedule and handles the validity mask. The outer training and simulator jobs are external.
 
+## Training regularization
+
+The Action DiT applies 5% dropout to self-attention and joint attention weights, and 2% after the FFN activation. The last three instruction pairs in the original 24-window schedule share time, noise and photometric factors. Their expert dropout is off to avoid independent masks within a pair. They still contribute gradients with the same per-example weight. Sampling disables dropout and restores the previous mode. Use `policy.eval()` for validation. These settings are experimental.
+
+For augmentation, pass **raw RGB** as the fourth argument of `train_step`. Each window has a 70% chance of receiving brightness, contrast and saturation factors sampled independently from [0.8, 1.2] and held fixed across views and time. Only observations change. Future targets and geometric alignment stay intact. For text-only prefill use the cached prefix. For image-conditioned prefill pass a function so the reader sees the transformed image.
+
+```python
+from rei_wam.training import train_step
+
+prefix_fn = lambda frame: reader.prefill(instructions, rgb=frame)
+loss = train_step(policy, optimizer, step, rgb, prefix_fn, states, targets, actions)
+```
+
+Precomputed patch inputs require explicit `augment=False`. The unaugmented forward example above illustrates the loss only.
+
 ## Checks
 
 Run `python -m unittest discover -s tests -v`. The optional CPU check uses local InternVL and V-JEPA weights plus the first LIBERO-Spatial episode. Install the requirements, NumPy, PyArrow and FFmpeg. Under the assets directory provide `vjepa2/` (upstream code), `vision/model.safetensors`, `internvl3-1b/` and `dataset/libero_spatial/` in LeRobot v3 format.

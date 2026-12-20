@@ -41,7 +41,7 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(torch.allclose(out[:, 400:], changed[:, 400:]))
 
     def test_action_visibility_and_gradient(self):
-        dit = ActionDiT()
+        dit = ActionDiT().eval()
         self.assertEqual(sum(p.numel() for p in dit.parameters()), 3_110_407)
         local, global_block = dit.blocks
         for i, mask in enumerate(local.cross.visible):
@@ -68,7 +68,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_single_softmax(self):
         # Zero logits give a uniform distribution over exactly the visible keys.
-        dit = ActionDiT()
+        dit = ActionDiT().eval()
         for block, count in zip(dit.blocks, (500, 875)):
             with torch.no_grad():
                 block.cross.q_proj.weight.zero_()

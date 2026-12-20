@@ -140,12 +140,17 @@ class ReiWAM(nn.Module):
         """Return eight standardized actions, reusing one forecast throughout."""
         if steps < 1:
             raise ValueError("Euler steps must be positive")
-        z, context = self.prepare(observed, prefix, states)
-        x = torch.randn(len(z), 8, 7, device=z.device) if noise is None else noise
-        for i in range(steps):
-            tau = x.new_full((len(z),), i / steps)
-            x = x + self.predict_velocity(x, tau, context) / steps
-        return x
+        training = self.training
+        self.eval()
+        try:
+            z, context = self.prepare(observed, prefix, states)
+            x = torch.randn(len(z), 8, 7, device=z.device) if noise is None else noise
+            for i in range(steps):
+                tau = x.new_full((len(z),), i / steps)
+                x = x + self.predict_velocity(x, tau, context) / steps
+            return x
+        finally:
+            self.train(training)
 
     def learned_state(self):
         return {k: p.detach().cpu() for k, p in self.named_parameters() if p.requires_grad}

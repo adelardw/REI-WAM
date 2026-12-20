@@ -10,6 +10,10 @@ from .video import text_heads
 from .grid import OBS, NEAR, TOTAL
 
 
+ATTENTION_DROPOUT = 0.05
+FFN_DROPOUT = 0.02
+
+
 class AdaLN(nn.Module):
     def __init__(self, width):
         super().__init__()
@@ -43,7 +47,10 @@ class SplitZAttention(nn.Module):
         text_mask = valid[:, None, :].expand(-1, 8, -1)
         visual_mask = self.visible.expand(len(z), -1, -1)
         mask = torch.cat((text_mask, visual_mask), dim=-1)[:, None]
-        y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
+        y = F.scaled_dot_product_attention(
+            q, k, v, attn_mask=mask,
+            dropout_p=ATTENTION_DROPOUT if self.training else 0.0,
+        )
         return self.out_proj(y.transpose(1, 2).flatten(2))
 
 
@@ -53,9 +60,14 @@ class ActionBlock(nn.Module):
         self.before_self = AdaLN(width)
         self.before_cross = AdaLN(width)
         self.before_ff = AdaLN(width)
-        self.self_attn = nn.MultiheadAttention(width, 8, batch_first=True)
+        self.self_attn = nn.MultiheadAttention(width, 8, dropout=ATTENTION_DROPOUT, batch_first=True)
         self.cross = SplitZAttention(width, local)
-        self.ff = nn.Sequential(nn.Linear(width, 3 * width), nn.GELU(), nn.Linear(3 * width, width))
+        # Preserve parameter names ff.0 and ff.2 for existing checkpoints.
+        self.ff = nn.Sequential(
+            nn.Linear(width, 3 * width),
+            nn.Sequential(nn.GELU(), nn.Dropout(FFN_DROPOUT)),
+            nn.Linear(3 * width, width),
+        )
 
     def forward(self, x, time, z, text, history):
         q = self.before_self(x, time)

@@ -1,8 +1,25 @@
-"""One REI-WAM update on a prepared batch of 24 cached windows."""
+"""One REI-WAM update on a prepared batch of 24 windows."""
 
 import math
 
 import torch
+
+
+@torch.no_grad()
+def augment_rgb(rgb, step, seed=1912):
+    """Match photometric transforms across cameras, time and instruction pairs."""
+    if rgb.dtype != torch.uint8 or rgb.ndim != 6 or rgb.shape[:3] != (24, 2, 4) or rgb.shape[-1] != 3:
+        raise ValueError("Expected uint8 RGB [24,2,4,H,W,3]")
+    rng = torch.Generator().manual_seed(seed * 1_000_003 + step)
+    draw = torch.rand(24, 4, generator=rng)
+    draw[19::2] = draw[18::2].clone()
+    apply, light, contrast, saturation = draw.to(rgb.device).view(24, 4, 1, 1, 1, 1, 1).unbind(1)
+    x = rgb.float()
+    gray = (x * x.new_tensor([0.299, 0.587, 0.114])).sum(-1, keepdim=True)
+    x = gray + (x - gray) * (0.8 + 0.4 * saturation)
+    x = (x - 127.5) * (0.8 + 0.4 * contrast) + 127.5
+    x = (x * (0.8 + 0.4 * light)).round().clamp_(0, 255).byte()
+    return torch.where(apply < 0.7, x, rgb)
 
 
 def optimizer_for(model):
@@ -18,10 +35,26 @@ def optimizer_for(model):
     )
 
 
-def train_step(model, optimizer, step, observed, prefix, states, targets, actions):
+def prepare_inputs(model, observed, prefix, step, seed, augment):
+    """Use a text-only cache or a callable that rebuilds image-conditioned K/V."""
+    if observed.ndim == 6:
+        rgb = augment_rgb(observed, step, seed) if augment else observed
+        if callable(prefix):
+            prefix = prefix(rgb[:, 0, -1])
+        observed = model.observe(rgb)
+    elif augment:
+        raise ValueError("RGB augmentation needs raw frames. Set augment=False for patch caches.")
+    elif callable(prefix):
+        raise ValueError("Image-conditioned prefill requires RGB windows")
+    return observed, prefix
+
+
+def train_step(model, optimizer, step, observed, prefix, states, targets, actions,
+               *, seed=1912, augment=True):
     """Order: 12 Spatial, 6 Goal, then 3 adjacent pairs with different goals."""
     if len(actions) != 24 or not 1 <= step <= 50_000:
         raise ValueError("Expected 24 samples and a one-based step in [1, 50000]")
+    observed, prefix = prepare_inputs(model, observed, prefix, step, seed, augment)
     model.train()
     progress = max(0, step - 300) / (50_000 - 300)
     factor = min(1, step / 300) * (0.1 + 0.45 * (1 + math.cos(math.pi * progress)))
@@ -37,20 +70,26 @@ def train_step(model, optimizer, step, observed, prefix, states, targets, action
     kv, valid = prefix
     optimizer.zero_grad(set_to_none=True)
     total = 0.0
-    for start in range(0, 24, 4):
-        rows = slice(start, start + 4)
-        losses = model(
-            observed[rows],
-            (kv[rows], valid[rows]),
-            states[rows],
-            tuple(t[rows] for t in targets),
-            actions[rows],
-            noise=noise[rows],
-            tau=tau[rows],
-        )
-        loss = losses["loss"] / 6
-        loss.backward()
-        total += loss.detach()
+    # Keep both members of each instruction pair free of independent dropout.
+    # eval() only changes module behavior. Gradients still update the expert.
+    try:
+        for start, end in ((0, 4), (4, 8), (8, 12), (12, 16), (16, 18), (18, 22), (22, 24)):
+            model.action.train(start < 18)
+            rows = slice(start, end)
+            losses = model(
+                observed[rows],
+                (kv[rows], valid[rows]),
+                states[rows],
+                tuple(t[rows] for t in targets),
+                actions[rows],
+                noise=noise[rows],
+                tau=tau[rows],
+            )
+            loss = losses["loss"] * ((end - start) / 24)
+            loss.backward()
+            total += loss.detach()
+    finally:
+        model.action.train()
     torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
     optimizer.step()
     return total.item()
