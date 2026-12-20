@@ -16,6 +16,33 @@ The forecast is fixed for the current observation, instruction and state. Differ
 
 ## Evaluation
 
+### Matched familiar tasks
+
+The primary comparison uses **100k updates and five Euler steps**. Each checkpoint executes up to five commands per replan in both sampling modes. Suite values are success percentages across 500 trials each. These tasks were seen during training.
+
+| Recipe / Euler steps | Spatial | Object | Goal | Long | Overall |
+|---|---:|---:|---:|---:|---:|
+| Action 80k / 5 | 92.0 | 94.4 | 78.8 | 63.4 | 1643/2000 (82.15%) |
+| Action 80k / 1 | 92.2 | 94.8 | 88.4 | 62.8 | 1691/2000 (84.55%) |
+| Action 100k / 5 | 94.4 | 99.4 | 93.2 | 70.0 | 1785/2000 (89.25%) |
+| Action 100k / 1 | 97.4 | 99.6 | 91.6 | 72.4 | 1805/2000 (90.25%) |
+| Context 100k / 5 | 90.4 | 98.4 | 86.6 | 65.4 | 1704/2000 (85.20%) |
+
+| First vs second | First only | Second only | Difference (pp) | 95% interval (pp) |
+|---|---:|---:|---:|---:|
+| Action 100k / 5 vs Context 100k / 5 | 210 | 129 | +4.05 | [+1.70, +6.60] |
+| Action 100k / 1 vs Action 100k / 5 | 139 | 119 | +1.00 | [-0.40, +2.45] |
+| Action 80k / 1 vs Action 80k / 5 | 214 | 166 | +2.40 | [-1.15, +6.00] |
+| Action 100k / 5 vs Action 80k / 5 | 253 | 111 | +7.10 | [+3.50, +10.65] |
+
+Action succeeded on 81 more starts overall. Both recipes performed best on Object and struggled most on Long. The largest paired gap was on Goal (6.6 points). The next comparison is transfer to new instructions.
+
+**Published results, separate evaluations.** [JEPA-WAM, Table 1](https://arxiv.org/html/2608.09381v1) reports 96.7% and [Fast-WAM](https://arxiv.org/html/2603.16666v1) reports 97.6% on the four familiar suites. Fast-WAM trained for 20k steps. Training data processing, simulator settings and exact starts have not been matched across papers. Neither baseline was rerun here.
+
+[Paired starts and outcomes](results/familiar-100k/paired.csv) · [Checkpoint hashes](results/familiar-100k/checkpoints.csv)
+
+Each pair matches the supplied start index, instruction, noise seed, initial camera and robot-state hash, and command limit (220/280/300/520). Intervals resample ten tasks per suite with replacement, keeping all 50 starts together (50,000 draws, NumPy seed 2027). They measure task uncertainty for one training run per recipe. Action used RTX 4090, Context used RTX 4090 for 22 starts and RTX 5090 for 1,978. Training batches (24 vs 48), schedules, regularization and predictor interfaces differ. This comparison cannot isolate the effect of conditioning on actions. LIBERO-90 transfer remains under evaluation.
+
 [Checkpoint hashes and full precision metrics](results/context-conditioned/development.csv) · [Training and validation](recipes/train.py) · [Development protocol](recipes/evaluate.py)
 
 | Step | Flow MSE | Visual MAE incl. far | Motion MSE | Total loss | Familiar dev SR |
@@ -31,7 +58,7 @@ The forecast is fixed for the current observation, instruction and state. Differ
 | 90,000 | 0.64251 | 0.23344 | 0.05750 | 2.63837 | 34/40 (85.0%) |
 | 100,000 | 0.66152 | 0.23338 | 0.05747 | 2.65673 | 34/40 (85.0%) |
 
-Development success covers one start per familiar task. Full familiar and LIBERO-90 rollout scores are pending. Earlier experiments in other result directories belong to their original architectures.
+Development success covers one start per familiar task. The full familiar evaluation appears above. Earlier experiments in other result directories belong to their original architectures.
 
 Offline validation uses 128 LIBERO-90 windows and averages 16 independent draws (seeds 2027–2042). Each draw samples one time and noise tensor per window. The five Euler steps apply only to generation. LIBERO-90 has therefore been used for monitoring.
 
