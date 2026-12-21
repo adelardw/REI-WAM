@@ -1,0 +1,7 @@
+subset,first,second,trials,first_wins,second_wins,first_only,second_only,delta_pp,low_pp,high_pp
+unseen_prompt,Action 100k,Context 100k,4350,650,534,248,132,2.666667,0.689655,5.172414
+unseen_prompt,Action 100k,Action 80k,4350,650,564,200,114,1.977011,0.574713,3.563218
+seen_prompt,Action 100k,Context 100k,150,70,75,12,17,-3.333333,-12.0,4.0
+seen_prompt,Action 100k,Action 80k,150,70,90,6,26,-13.333333,-34.0,-2.0
+all,Action 100k,Context 100k,4500,720,609,260,149,2.466667,0.533333,4.911111
+all,Action 100k,Action 80k,4500,720,654,206,140,1.466667,-0.155556,3.155556

@@ -1,10 +1,10 @@
 # REI-WAM
 
-**Multiscale forecast experiment** · 10,805,384 trainable parameters · [Training](#run-the-experiment) · [Evaluation](#evaluation)
+**Action-Conditioned · Multiscale forecast experiment** · 10,805,384 trainable parameters · [Training](#run-the-experiment) · [Evaluation](#evaluation)
 
 Can the robot choose a better first movement when it predicts where the scene will be in 3.2 seconds? REI-WAM observes four RGB frames from each of two cameras, four robot states and a language instruction. A shared Predictor forecasts seven feature maps of the external view. A flow-matching Action DiT uses those maps to refine eight commands and executes five before the next observation.
 
-**Training from scratch** · All REI-WAM adapters, the Predictor and the Action DiT start from their own initialization. V-JEPA and InternVL keep their frozen pretrained weights. The [earlier dual-camera policy](results/forecast-dual/README.md) reached **68.1% (1,362/2,000)**. Its weights and optimizer are excluded from this run. At 80k updates the new policy reached **82.15% (1,643/2,000)** on the [full evaluation](#full-openpi-evaluation).
+**Training from scratch** · All REI-WAM adapters, the Predictor and the Action DiT start from their own initialization. V-JEPA and InternVL keep their frozen pretrained weights. The [earlier dual-camera policy](results/forecast-dual/README.md) reached **68.1% (1,362/2,000)**. Its weights and optimizer are excluded from this run. At 100k updates the new policy reached **89.25% (1,785/2,000)** on [familiar tasks](#matched-familiar-tasks) and **16.00% (720/4,500)** on [LIBERO-90](#paired-libero-90-transfer) with five Euler steps.
 
 ## Architecture
 
@@ -93,6 +93,24 @@ Every fourth update replaces two uniform samples with one such pair. The two exa
 
 ## Evaluation
 
+[Context-Conditioned results and corrected losses](https://github.com/adelardw/REI-WAM/tree/experiment/context-conditioned) · [Action input control, deferred](https://github.com/adelardw/REI-WAM/tree/experiment/action-input-control)
+
+### Paired LIBERO-90 transfer
+
+**Action 100k led by 2.67 percentage points on the 87 tasks with unseen instruction strings.** It succeeded on 248 starts where Context failed and failed on 132 starts where Context succeeded. Both policies struggled to transfer. Action had no successes on 60 of 90 tasks and Context on 63.
+
+| Instruction overlap | Action 80k | Action 100k | Context 100k | Action 100k − Context 100k (pp, 95% interval) |
+|---|---:|---:|---:|---:|
+| Unseen, 87 tasks | 564/4350 (12.97%) | 650/4350 (14.94%) | 534/4350 (12.28%) | +2.67 [+0.69, +5.17] |
+| Reused, 3 tasks | 90/150 (60.00%) | 70/150 (46.67%) | 75/150 (50.00%) | −3.33 [−12.00, +4.00] |
+| All 90 tasks | 654/4500 (14.53%) | 720/4500 (16.00%) | 609/4500 (13.53%) | +2.47 [+0.53, +4.91] |
+
+From 80k to 100k, Action gained 1.98 points on unseen wording (200 gains, 114 losses, 95% interval +0.57 to +3.56). Across all 90 tasks the change was +1.47 points (206 gains, 140 losses, −0.16 to +3.16). The three reused-wording tasks cover only two strings. The unseen subset covers 72 strings. Scene and task difficulty differ across subsets.
+
+All 90 task IDs were held out of policy training. LIBERO-90 supplied offline validation windows during development. For each task we matched 50 supplied initial states, both initial cameras and robot state by hash, instruction, noise seed, five Euler steps, five executed commands per replan and a 400-command limit. Action ran on RTX 4090 and Context on RTX 5090. Intervals use the 2.5th and 97.5th percentiles of 50,000 paired task bootstrap draws within each subset (NumPy seed 2027). All 50 starts stay together. The results compare two training recipes with one seed each.
+
+[Paired starts](results/paired-transfer/starts.csv) · [Task scores and prompts](results/paired-transfer/tasks.csv) · [Paired effects](results/paired-transfer/effects.csv) · [Action manifest](results/paired-transfer/action.json) · [Context manifest](results/paired-transfer/context.json)
+
 ### Matched familiar tasks
 
 The primary comparison uses **100k updates and five Euler steps**. Each checkpoint executes up to five commands per replan in both sampling modes. Suite values are success percentages across 500 trials each. These tasks were seen during training.
@@ -104,6 +122,7 @@ The primary comparison uses **100k updates and five Euler steps**. Each checkpoi
 | Action 100k / 5 | 94.4 | 99.4 | 93.2 | 70.0 | 1785/2000 (89.25%) |
 | Action 100k / 1 | 97.4 | 99.6 | 91.6 | 72.4 | 1805/2000 (90.25%) |
 | Context 100k / 5 | 90.4 | 98.4 | 86.6 | 65.4 | 1704/2000 (85.20%) |
+| Context 100k / 1 | 96.0 | 99.4 | 89.6 | 79.8 | 1824/2000 (91.20%) |
 
 | First vs second | First only | Second only | Difference (pp) | 95% interval (pp) |
 |---|---:|---:|---:|---:|
@@ -111,16 +130,46 @@ The primary comparison uses **100k updates and five Euler steps**. Each checkpoi
 | Action 100k / 1 vs Action 100k / 5 | 139 | 119 | +1.00 | [-0.40, +2.45] |
 | Action 80k / 1 vs Action 80k / 5 | 214 | 166 | +2.40 | [-1.15, +6.00] |
 | Action 100k / 5 vs Action 80k / 5 | 253 | 111 | +7.10 | [+3.50, +10.65] |
+| Context 100k / 1 vs Context 100k / 5 | 222 | 102 | +6.00 | [+3.65, +8.40] |
+| Action 100k / 1 vs Context 100k / 1 | 116 | 135 | −0.95 | [−3.00, +1.15] |
 
-Action succeeded on 81 more starts overall. Both recipes performed best on Object and struggled most on Long. The largest paired gap was on Goal (6.6 points). The next comparison is transfer to new instructions.
+With five steps, Action 100k succeeded on 81 more starts than Context 100k. With one step, Context 100k had the highest observed familiar success, but the paired interval against Action included zero. Context gained most on Long when switching to one step (+14.4 points). Transfer testing used five steps only.
 
 **Published results, separate evaluations.** [JEPA-WAM, Table 1](https://arxiv.org/html/2608.09381v1) reports 96.7% and [Fast-WAM](https://arxiv.org/html/2603.16666v1) reports 97.6% on the four familiar suites. Fast-WAM trained for 20k steps. Training data processing, simulator settings and exact starts have not been matched across papers. Neither baseline was rerun here.
 
-[Paired starts and outcomes](results/familiar-100k/paired.csv) · [Checkpoint hashes](results/familiar-100k/checkpoints.csv)
+[Paired starts and outcomes](results/familiar-100k/paired.csv) · [Checkpoint hashes](results/familiar-100k/checkpoints.csv) · [Paired effects](results/familiar-100k/effects.csv)
 
-Each pair matches the supplied start index, instruction, noise seed, initial camera and robot-state hash, and command limit (220/280/300/520). Intervals resample ten tasks per suite with replacement, keeping all 50 starts together (50,000 draws, NumPy seed 2027). They measure task uncertainty for one training run per recipe. Action used RTX 4090, Context used RTX 4090 for 22 starts and RTX 5090 for 1,978. Training batches (24 vs 48), schedules, regularization and predictor interfaces differ. This comparison cannot isolate the effect of conditioning on actions. LIBERO-90 transfer remains under evaluation.
+Each pair matches the supplied start index, instruction, noise seed, initial camera and robot-state hash, and command limit (220/280/300/520). Intervals resample ten tasks per suite with replacement, keeping all 50 starts together (50,000 draws, NumPy seed 2027). They measure task uncertainty for one training run per recipe. Action used RTX 4090. Context used RTX 4090 for 22 five-step starts and RTX 5090 for the other 1,978 and all 2,000 one-step starts. Training batches (24 vs 48), schedules, regularization and predictor interfaces differ. This comparison cannot isolate the effect of conditioning on actions.
 
-[Corrected offline validation](results/familiar-100k/corrected.csv) averages 16 random time and noise draws over 128 LIBERO-90 windows and includes distant targets. At 100k, Flow MSE was 0.57893 and total loss was 2.93579. LIBERO-90 informed monitoring.
+### Does the forecast distinguish opposite actions?
+
+We restored one supplied start per familiar task twice, commanded horizontal motion of −0.6 or +0.6 for eight steps with the gripper open, then held zero motion for 56 steps. The simulator used −1 for the open gripper. The predictor received the corresponding standardized export commands. We verified identical starting hashes, seeds, instructions, copy errors and outcome separations across both models on RTX 5090. Only the corrected open-gripper probe is included.
+
+| Forecast | Matching future MAE | Opposite future MAE | Opposite minus matching |
+|---|---:|---:|---:|
+| Action, clean commands (τ = 1) | 0.134082 | 0.134100 | +0.000018 |
+| Action, noisy commands (τ = 0.5) | 0.134110 | 0.134116 | +0.000006 |
+| Action, gate closed (τ = 0) | 0.134130 | 0.134130 | 0 |
+| Context, fixed forecast | 0.138382 | 0.138382 | 0 |
+
+We averaged feature MAE equally over seven horizons, both directions and 40 tasks. At the clean endpoint, Action favored the correct assignment on 38/40 tasks. Its mean advantage was only 0.000018 (95% task bootstrap interval 0.000014–0.000022), compared with 0.07556 between the realized outcomes. Repeating the last observed frame through the target encoder gave **0.06839 MAE**, lower than either model. This narrow reset-time test shows weak action sensitivity and poor absolute accuracy. It cannot establish useful counterfactual planning or explain the rollout advantage. A single Euler step evaluates the field only at τ = 0.
+
+[Near and far errors by flow time](results/probes-100k/dynamics.csv) · [Per-task and per-direction errors](results/probes-100k/dynamics-detail.csv)
+
+### Policy latency at batch one
+
+| Model | Median / p95, one step (ms) | Median / p95, five steps (ms) | Policy parameters | Trainable |
+|---|---:|---:|---:|---:|
+| Action | 19.77 / 23.54 | 31.85 / 37.13 | 97,042,568 | 10,805,384 |
+| Context | 19.34 / 23.35 | 28.24 / 31.75 | 95,856,392 | 9,619,208 |
+
+Each setting used 10 warmups and 100 synchronized calls on the same initial input on a shared RTX 5090. These measurements exclude text prefill and simulator time. Counts exclude the separate frozen InternVL reader. Peak allocation includes resident tensors in the evaluation process. Concurrent workloads limit speed comparisons.
+
+[Timing and peak allocation](results/probes-100k/latency.csv) · [Individual calls](results/probes-100k/calls.csv)
+
+### Development and corrected validation
+
+[Corrected offline validation](results/familiar-100k/corrected.csv) averages 16 random time and noise draws over 128 LIBERO-90 windows and includes distant targets. From 50k to 100k, validation Flow MSE rose from 0.46640 to 0.57893 and total loss from 2.84169 to 2.93579. Visual MAE including distant targets fell from 0.22393 to 0.22184. The increase in offline flow error coexisted with higher rollout success from 80k to 100k. LIBERO-90 informed monitoring.
 
 This run used InternVL3-1B for instruction prefill, two camera streams in V-JEPA and an action-conditioned predictor with near and far forecasts. Both checkpoints come from the same training run. These scores measure execution on familiar tasks.
 
@@ -130,9 +179,10 @@ Each of the 40 tasks used 50 supplied initial states. The policy generated eight
 
 | Checkpoint | Spatial | Object | Goal | Long | Overall |
 |---|---:|---:|---:|---:|---:|
+| 100k | 472/500 (94.4%) | 497/500 (99.4%) | 466/500 (93.2%) | 350/500 (70.0%) | **1,785/2,000 (89.25%)** |
 | 80k | 460/500 (92.0%) | 472/500 (94.4%) | 394/500 (78.8%) | 317/500 (63.4%) | **1,643/2,000 (82.15%)** |
 
-[Episode outcomes](results/multiscale/openpi-80000.csv) · [Protocol and checkpoint hash](results/multiscale/openpi-80000.json)
+[100k and 80k outcomes](results/familiar-100k/paired.csv) · [80k episode details](results/multiscale/openpi-80000.csv) · [Protocol and checkpoint hash](results/multiscale/openpi-80000.json)
 
 ### Paired development check at 100k
 
