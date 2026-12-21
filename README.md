@@ -95,6 +95,21 @@ Both checkpoints used the same RTX 5090, instructions, start hashes, noise seeds
 
 [Model differences](results/language-100k/paired-models.csv) · [Change relative to original](results/language-100k/sensitivity.csv)
 
+### Forecast interventions at 100k
+
+Context solved 171 of 200 starts with the original forecast. Replaying a forecast from another start of the same task reduced success to 98. Repeating the earliest map within each scale left only two successes. The interval for shuffling time includes zero.
+
+| Forecast | Context SR | Gains | Losses | Change vs original in pp (95% interval) | [Action SR](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch#forecast-interventions-at-100k) |
+|---|---:|---:|---:|---:|---:|
+| Original | 85.5% | — | — | — | 90.0% |
+| Permute time within each scale | 84.0% | 17 | 20 | −1.5 [−7.0, +3.5] | 88.0% |
+| Repeat the first near and first far map | 1.0% | 0 | 169 | −84.5 [−89.5, −79.5] | 1.5% |
+| Replay maps from the next start | 49.0% | 9 | 82 | −36.5 [−44.0, −29.0] | 53.0% |
+
+We verified prompts, seeds and initial observation hashes for both policies and donor starts on RTX 5090. Each familiar task contributed its first five supplied starts. The sampler used five Euler steps and executed up to five commands per replan. Donor maps were replayed in order with the last held after exhaustion. Intervals use 50,000 paired bootstrap draws of ten tasks per suite, keeping starts together (NumPy seed 2027). Map replacement can disrupt scene information and shift the input distribution. These tests alone cannot establish accurate prediction of movement.
+
+[Effects by suite](results/intervention-100k/effects.csv) · [Paired outcomes and donor hashes](results/intervention-100k/starts.csv)
+
 ### Does the forecast distinguish opposite actions?
 
 We restored one supplied start per familiar task twice, commanded horizontal motion of −0.6 or +0.6 for eight steps with the gripper open, then held zero motion for 56 steps. The simulator used −1 for the open gripper. The predictor received the corresponding standardized export commands. We verified identical starting hashes, seeds, instructions, copy errors and outcome separations across both models on RTX 5090. Only the corrected open-gripper probe is included.

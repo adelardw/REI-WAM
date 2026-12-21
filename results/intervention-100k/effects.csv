@@ -1,0 +1,5 @@
+condition,spatial,object,goal,long,total,starts,sr_percent,gained,lost,delta_pp,low_pp,high_pp
+original,46,48,41,36,171,200,85.5,0,0,0.0,0.0,0.0
+shuffle,46,49,39,34,168,200,84.0,17,20,-1.5,-7.0,3.5
+static,1,0,1,0,2,200,1.0,0,169,-84.5,-89.5,-79.5
+swap,22,33,33,10,98,200,49.0,9,82,-36.5,-44.0,-29.0
