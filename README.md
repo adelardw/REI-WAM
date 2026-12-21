@@ -63,7 +63,7 @@ chunk = policy.sample(observed, prefix, states, steps=5)
 
 The default rollout uses a text-only prefill, as in Action-Conditioned. Reuse this cache while the instruction stays fixed. To condition the text on the latest external frame, call `reader.prefill(instructions, rgb=rgb[:, 0, -1])` at each replan. The reader exports only instruction positions, undoing the constant image offset on rotated keys. Both cameras always feed V-JEPA. Regenerate any old text caches with InternVL.
 
-Supply normalized states [B,4,8] and actions [B,8,7]. Align the first action with the last observed frame. Require eight future frames and supply up to 64 for long-range supervision. The [training step](rei_wam/training.py) retains the original paired batch schedule and handles the validity mask. Simulator rollouts run separately.
+Supply normalized states [B,4,8] and actions [B,8,7]. Align the first action with the last observed frame. Require eight future frames and supply up to 64 for long-range supervision. The [training step](rei_wam/training.py) retains the original paired batch schedule and handles the validity mask. The trainer runs simulator checks after saving each evaluation checkpoint.
 
 ## Training regularization
 
@@ -84,7 +84,9 @@ Precomputed patch inputs require explicit `augment=False`. The unaugmented forwa
 
 Run `python -m recipes.train ROOT OUT` with the V-JEPA checkout on PYTHONPATH, local weights under ROOT/assets, pinned LeRobot suites under ROOT/source and aligned 160 × 160 RGB streams under ROOT/prepared. The validation streams contain 12 frames per selected episode. The runner requires PyArrow, SciPy, NumPy and FFmpeg. Use a fresh output directory or pass `--resume PATH` for this architecture.
 
-Train from scratch on Spatial, Object, Goal and Long for 50,000 updates with 18 random windows and three matched pairs per update. Hold out LIBERO-90. Evaluate loss on 128 fixed windows from distinct episodes with instructions absent from training. Each window uses one fixed Gaussian noise tensor and one uniform flow time (seed 2027). Report Flow MSE and visual MAE separately at initialization, 5k and each 10k. The primary endpoint is 50k. These offline losses do not measure rollout success.
+Train from scratch on Spatial, Object, Goal and Long for 100,000 updates with 18 random windows and three matched pairs per update. Hold out LIBERO-90. Evaluate loss on 128 fixed windows from distinct episodes with instructions absent from training. Each window uses one fixed Gaussian noise tensor and one uniform flow time (seed 2027). Warm up both AdamW parameter groups linearly from 6e-6 on step one to 1.41e-4 on step 20,000, then decay with a cosine to 6e-5 at 100k. Training starts with a fresh optimizer and freshly initialized trainable weights.
+
+At 50k, 60k, 70k, 80k, 90k and 100k, report Flow MSE and visual MAE separately and run 40 seeded development rollouts on familiar tasks. Each task uses one reset, five Euler steps and five executed commands per replan. The simulator preflight checks one chunk before training without recording a score. Development SR and LIBERO-90 offline loss measure different outcomes. Full benchmark rollouts require separate evaluation. The simulator uses the LIBERO checkout under ROOT/assets/libero-sim and an EGL-enabled environment.
 
 ## Checks
 
@@ -98,7 +100,7 @@ This checks gradients, wrist sensitivity and sampling with one and five Euler st
 
 ## Results
 
-No training or rollout scores yet. The single-camera experiment used a different input and horizon layout.
+The first scheduled metrics are at 50k. The single-camera experiment used a different input and horizon layout.
 
 | Checkpoint | Spatial | Object | Goal | Long | LIBERO-90 | Rollout video |
 |---|---|---|---|---|---|---|

@@ -22,6 +22,27 @@ def augment_rgb(rgb, step, seed=1912):
     return torch.where(apply < 0.7, x, rgb)
 
 
+STEPS = 100_000
+WARMUP = 20_000
+INITIAL = 6e-6
+PEAK = 1.41e-4
+FLOOR = 6e-5
+FIRST_VALIDATION = 50_000
+
+
+def validate_at(step):
+    return FIRST_VALIDATION <= step <= STEPS and step % 10_000 == 0
+
+
+def learning_rate(step):
+    if not 1 <= step <= STEPS:
+        raise ValueError("Update outside the 100k schedule")
+    if step <= WARMUP:
+        return INITIAL + (PEAK - INITIAL) * (step - 1) / (WARMUP - 1)
+    phase = (step - WARMUP) / (STEPS - WARMUP)
+    return FLOOR + (PEAK - FLOOR) * (1 + math.cos(math.pi * phase)) / 2
+
+
 def optimizer_for(model):
     lora = [p for p in model.blocks.parameters() if p.requires_grad]
     expert = [
@@ -30,7 +51,7 @@ def optimizer_for(model):
         if p.requires_grad and not name.startswith("blocks.")
     ]
     return torch.optim.AdamW(
-        [{"params": lora, "lr": 1e-4}, {"params": expert, "lr": 2.2e-4}],
+        [{"params": lora, "lr": learning_rate(1)}, {"params": expert, "lr": learning_rate(1)}],
         weight_decay=0.01,
     )
 
@@ -52,17 +73,14 @@ def prepare_inputs(model, observed, prefix, step, seed, augment):
 def train_step(model, optimizer, step, observed, prefix, states, targets, actions,
                *, seed=1912, augment=True, metrics=None):
     """Order: 18 ordinary windows, then 3 adjacent pairs with different goals."""
-    if len(actions) != 24 or not 1 <= step <= 50_000:
-        raise ValueError("Expected 24 samples and a one-based step in [1, 50000]")
+    if len(actions) != 24:
+        raise ValueError("Expected 24 samples")
     observed, prefix = prepare_inputs(model, observed, prefix, step, seed, augment)
     model.train()
     if hasattr(model, "blocks"):
         model.blocks.eval()  # Keep frozen dropout off. LoRA gradients remain enabled.
-    progress = max(0, step - 300) / (50_000 - 300)
-    factor = min(1, step / 300) * (0.1 + 0.45 * (1 + math.cos(math.pi * progress)))
-    for group, peak in zip(optimizer.param_groups, (1e-4, 2.2e-4)):
-        group["lr"] = peak * factor
-
+    for group in optimizer.param_groups:
+        group["lr"] = learning_rate(step)
     # Paired instructions share the same starting noise and flow time.
     noise = torch.randn_like(actions)
     tau = torch.rand(24, device=actions.device)

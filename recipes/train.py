@@ -10,7 +10,8 @@ import torch
 
 from rei_wam import InstructionReader, ReiWAM
 from rei_wam.backbones import load_video
-from rei_wam.training import optimizer_for, train_step
+from rei_wam.training import STEPS, WARMUP, INITIAL, PEAK, FLOOR, FIRST_VALIDATION, optimizer_for, train_step, validate_at
+from .rollouts import evaluate
 from .data import REVISION, SUITES, Windows
 
 
@@ -44,7 +45,7 @@ def validate(model, encoder, data, far, step):
     log("validation", step, windows=n, **sums)
 
 
-def train(root, out, resume):
+def train(root, out, resume, gate=None):
     out.mkdir(exist_ok=True)
     torch.cuda.set_per_process_memory_fraction(0.22)
     torch.manual_seed(1912)
@@ -58,7 +59,7 @@ def train(root, out, resume):
     model = ReiWAM(encoder).cuda()
     opt = optimizer_for(model)
     config = dict(seed=1912, revision=REVISION, suites=list(SUITES), stats=data.stats,
-                  validation=data.ids.tolist(), batch=24, steps=50000,
+                  validation=data.ids.tolist(), batch=24, steps=STEPS, warmup=WARMUP, initial=INITIAL, peak=PEAK, floor=FLOOR, first_validation=FIRST_VALIDATION,
                   trainable=sum(p.numel() for p in model.parameters() if p.requires_grad))
     start = 0
     if resume:
@@ -73,10 +74,14 @@ def train(root, out, resume):
         with (out / "config.json").open("x") as f:
             json.dump(config, f)
     log("ready", start, windows=len(data.rows), trainable=config["trainable"])
-    if start == 0:
-        validate(model, encoder, data, far, 0)
+    with torch.random.fork_rng(devices=[0]):
+        evaluate(model, data, assets, out, start, smoke=True)
+    if gate is not None:
+        log("waiting_for_start", start)
+        while not gate.exists():
+            time.sleep(1)
     begin = time.monotonic()
-    for step in range(start + 1, 50001):
+    for step in range(start + 1, STEPS + 1):
         metrics = {}
         with torch.autocast("cuda", torch.bfloat16, cache_enabled=False):
             batch = data.get(sample(data, step), encoder)
@@ -86,7 +91,7 @@ def train(root, out, resume):
                 lr=[g["lr"] for g in opt.param_groups],
                 peak_mib=torch.cuda.max_memory_reserved() // 2**20,
                 seconds=time.monotonic() - begin)
-        validate_now = step == 5000 or step % 10000 == 0
+        validate_now = validate_at(step)
         if step == 1 or step % 500 == 0:
             dst = out / (f"step-{step}.pt" if validate_now else "latest.pt")
             tmp = out / "checkpoint.tmp"
@@ -96,7 +101,9 @@ def train(root, out, resume):
             tmp.replace(dst)
         if validate_now:
             validate(model, encoder, data, far, step)
-    log("complete", 50000)
+            with torch.random.fork_rng(devices=[0]):
+                log("dev", step, **evaluate(model, data, assets, out, step))
+    log("complete", STEPS)
 
 
 if __name__ == "__main__":
@@ -104,5 +111,6 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--gate", type=Path, help="Wait for this file after preflight")
     args = parser.parse_args()
-    train(args.root, args.out, args.resume)
+    train(args.root, args.out, args.resume, args.gate)
