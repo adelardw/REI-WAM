@@ -1,6 +1,6 @@
 # REI-WAM · Action input control
 
-**Queued for training from scratch.** Compare with [Action-Conditioned](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch). The results inherited from that branch are historical and do not measure this control.
+**Training deferred. No control checkpoint or control scores are available.** Compare with [Action-Conditioned](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch). The results inherited from that branch are historical and do not measure this control.
 
 ## Question
 
@@ -12,17 +12,21 @@ $$
 
 The predictor may still change with flow time. This differs from the [Context-Conditioned model](https://github.com/adelardw/REI-WAM/tree/experiment/context-conditioned), which predicts once and uses a 384-dimensional interface.
 
+## Reference results only
+
+The [Action 100k reference](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch) achieved 89.25% on 2,000 familiar starts and 14.94% on 4,350 LIBERO-90 starts with unseen wording. [Context 100k](https://github.com/adelardw/REI-WAM/tree/experiment/context-conditioned) achieved 85.20% and 12.28% under the same five-step protocol. Their training recipes differ. Neither result identifies the effect of zeroing the command input. The [paired transfer estimates](https://github.com/adelardw/REI-WAM/blob/experiment/multiscale-scratch/results/paired-transfer/effects.csv) describe the two reference policies.
+
 ## Evaluation
 
 Use matched starts and noise seeds, five Euler steps and five executed commands. Compare paired changes on familiar tasks and the 87 LIBERO-90 tasks with new instruction strings. LIBERO-90 also supplies validation windows. Report task uncertainty separately from variation across training seeds. Validation uses a random time per window and includes masked far targets and the clean endpoint term. The training recipe retains its own visual weight calibration.
 
 | Training seed | Updates planned | Familiar SR | LIBERO-90 SR | New instructions SR |
 |---|---:|---:|---:|---:|
-| 1912 | 100,000 | pending | pending | pending |
-| 1913 | 100,000 | pending | pending | pending |
-| 1914 | 100,000 | pending | pending | pending |
+| 1912 | 100,000 | — | — | — |
+| 1913 | 100,000 | — | — | — |
+| 1914 | 100,000 | — | — | — |
 
-The commands below reproduce the first seed. Use a fresh output directory for each seed.
+The commands below describe the proposed first run. Use a fresh output directory for each seed.
 
 ## Run the experiment
 
