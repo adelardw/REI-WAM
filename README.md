@@ -172,6 +172,23 @@ Both checkpoints used the same RTX 5090, instructions, start hashes, noise seeds
 
 [Model differences](results/language-100k/paired-models.csv) · [Change relative to original](results/language-100k/sensitivity.csv)
 
+### Forecast interventions at 100k
+
+Action succeeded on 180/200 starts with its original maps. Repeating the earliest map within each scale reduced success to 3/200. Substitution from another start of the same task also hurt. The effect of permuting time within scales was much smaller and its interval included zero.
+
+| Forecast supplied to the expert | Successes | SR | Gains | Losses | Change vs original in pp (95% interval) |
+|---|---:|---:|---:|---:|---:|
+| Original | 180/200 | 90.0% | — | — | — |
+| Permute time within each scale | 176/200 | 88.0% | 9 | 13 | −2.0 [−6.5, +2.0] |
+| Repeat the first near and first far map | 3/200 | 1.5% | 0 | 177 | −88.5 [−92.5, −84.0] |
+| Replay maps from the next start | 106/200 | 53.0% | 2 | 76 | −37.0 [−44.5, −29.5] |
+
+On RTX 5090 we used the first five supplied starts per familiar task, five Euler steps and five commands per replan. We checked checkpoint, prompts, seeds and initial observation hashes. The donor had the same task and next start index. We replayed its maps in order, reusing the last when exhausted. Intervals use 50,000 paired bootstrap draws of ten tasks per suite, keeping starts together (NumPy seed 2027).
+
+These interventions show that the expert depends on the forecast representation. They also disrupt its distribution. Repeating maps removes information from multiple horizons, and donor maps change scene details and action context. Neither operation isolates the accuracy of predicted movement.
+
+[Intervention effects by suite](results/intervention-100k/effects.csv) · [Paired outcomes and donor hashes](results/intervention-100k/starts.csv)
+
 ### Does the forecast distinguish opposite actions?
 
 We restored one supplied start per familiar task twice, commanded horizontal motion of −0.6 or +0.6 for eight steps with the gripper open, then held zero motion for 56 steps. The simulator used −1 for the open gripper. The predictor received the corresponding standardized export commands. We verified identical starting hashes, seeds, instructions, copy errors and outcome separations across both models on RTX 5090. Only the corrected open-gripper probe is included.
