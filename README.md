@@ -155,6 +155,23 @@ We ran 480 rollouts on an RTX 5090 using 16 seeded resets for each of the ten fa
 
 [Scores](results/language-100k/summary.csv) · [Paired changes](results/language-100k/effects.csv) · [Prompts by task](results/language-100k/tasks.csv) · [Start outcomes](results/language-100k/starts.csv) · [Protocol and hashes](results/language-100k/protocol.json)
 
+#### Matched wording comparison
+
+**Action solved all three wordings on 133/160 starts (83.125%) and Context on 98/160 (61.25%).** We require success on the same initial state for all three prompts. The original wording gave similar results. The larger differences emerged on the rewrites.
+
+| Condition | Action 100k | Context 100k | Action only | Context only | Action − Context in pp (95% interval) |
+|---|---:|---:|---:|---:|---:|
+| Original | 149/160 | 146/160 | 12 | 9 | +1.875 [−4.375, +6.875] |
+| Rewrite 1 | 152/160 | 142/160 | 15 | 5 | +6.250 [+1.875, +11.250] |
+| Rewrite 2 | 143/160 | 112/160 | 41 | 10 | +19.375 [+5.625, +35.000] |
+| All three | 133/160 | 98/160 | 48 | 13 | +21.875 [+8.750, +37.500] |
+
+On the task with the bowl next to the plate, Context dropped from 14/16 to 3/16 on rewrite 2. Action went from 14/16 to 15/16. Across tasks, the second rewrite widened the Action advantage by 17.5 points relative to the original (95% paired task interval +0.625 to +35.000).
+
+Both checkpoints used the same RTX 5090, instructions, start hashes, noise seeds and command limits. Intervals retain the complete three-prompt group across both policies when resampling tasks. Only ten tasks, two fixed rewrites per task and one training seed per recipe were tested. Other training differences prevent attributing the result to the predictor alone.
+
+[Model differences](results/language-100k/paired-models.csv) · [Change relative to original](results/language-100k/sensitivity.csv)
+
 ### Does the forecast distinguish opposite actions?
 
 We restored one supplied start per familiar task twice, commanded horizontal motion of −0.6 or +0.6 for eight steps with the gripper open, then held zero motion for 56 steps. The simulator used −1 for the open gripper. The predictor received the corresponding standardized export commands. We verified identical starting hashes, seeds, instructions, copy errors and outcome separations across both models on RTX 5090. Only the corrected open-gripper probe is included.
