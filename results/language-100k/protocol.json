@@ -1,0 +1,42 @@
+{
+  "sha256": "8d9a9a3262dc9d8f60ee90a87c9e38ced0e1a83c9965c553d9068743e1022346",
+  "config": "473e10572b01fc2d136bcc1f98777d53b73d9c708842ac960554bebaafe103c1",
+  "device": "cuda",
+  "protocol": "language",
+  "execute": 5,
+  "euler": 5,
+  "supplied": false,
+  "reverse": false,
+  "step": 100000,
+  "settings": {
+    "trials": 16,
+    "execute": 5,
+    "euler": 5,
+    "limits": [
+      220,
+      280,
+      300,
+      520
+    ],
+    "seed": 300437,
+    "supplied": false
+  },
+  "scores": {
+    "libero_spatial/original": {
+      "successes": 149,
+      "trials": 160,
+      "rate": 0.93125
+    },
+    "libero_spatial/rewrite1": {
+      "successes": 152,
+      "trials": 160,
+      "rate": 0.95
+    },
+    "libero_spatial/rewrite2": {
+      "successes": 143,
+      "trials": 160,
+      "rate": 0.89375
+    },
+    "all_wordings": 0.83125
+  }
+}

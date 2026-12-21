@@ -141,6 +141,20 @@ With five steps, Action 100k succeeded on 81 more starts than Context 100k. With
 
 Each pair matches the supplied start index, instruction, noise seed, initial camera and robot-state hash, and command limit (220/280/300/520). Intervals resample ten tasks per suite with replacement, keeping all 50 starts together (50,000 draws, NumPy seed 2027). They measure task uncertainty for one training run per recipe. Action used RTX 4090. Context used RTX 4090 for 22 five-step starts and RTX 5090 for the other 1,978 and all 2,000 one-step starts. Training batches (24 vs 48), schedules, regularization and predictor interfaces differ. This comparison cannot isolate the effect of conditioning on actions.
 
+### Spatial instruction rewrites
+
+**Action 100k succeeded with all three wordings on 133 of 160 starts (83.125%).** Of 149 starts solved with the original wording, 16 failed with at least one rewrite. The outcome changed across wordings on 24 starts. Three starts failed with every wording.
+
+| Wording | Successes | SR | Gains vs original | Losses vs original | Paired change in pp (95% interval) |
+|---|---:|---:|---:|---:|---:|
+| Original | 149/160 | 93.125% | — | — | — |
+| Rewrite 1 | 152/160 | 95.000% | 7 | 4 | +1.875 [−0.625, +5.000] |
+| Rewrite 2 | 143/160 | 89.375% | 7 | 13 | −3.750 [−11.250, +2.500] |
+
+We ran 480 rollouts on an RTX 5090 using 16 seeded resets for each of the ten familiar Spatial tasks, five Euler steps, five commands per replan and a 220-command limit. These starts differ from the 500 supplied Spatial starts above. The three trials per start shared both initial camera frames, robot state and action noise seed. We checked their hashes, checkpoint and exact prompts. Intervals resample ten tasks with replacement and retain all matched starts (50,000 draws, seed 2027). Both rewrite intervals include zero. The test measures sensitivity to two fixed paraphrases. It cannot establish that the policy would follow a different goal in the same scene.
+
+[Scores](results/language-100k/summary.csv) · [Paired changes](results/language-100k/effects.csv) · [Prompts by task](results/language-100k/tasks.csv) · [Start outcomes](results/language-100k/starts.csv) · [Protocol and hashes](results/language-100k/protocol.json)
+
 ### Does the forecast distinguish opposite actions?
 
 We restored one supplied start per familiar task twice, commanded horizontal motion of −0.6 or +0.6 for eight steps with the gripper open, then held zero motion for 56 steps. The simulator used −1 for the open gripper. The predictor received the corresponding standardized export commands. We verified identical starting hashes, seeds, instructions, copy errors and outcome separations across both models on RTX 5090. Only the corrected open-gripper probe is included.
