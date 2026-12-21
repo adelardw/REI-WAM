@@ -1,0 +1,7 @@
+subset,first,second,trials,first_wins,second_wins,first_only,second_only,delta_pp,low_pp,high_pp
+familiar,Action 100k / 5,Context 100k / 5,2000,1785,1704,210,129,4.05,1.7,6.6
+familiar,Action 100k / 1,Action 100k / 5,2000,1805,1785,139,119,1.0,-0.4,2.45
+familiar,Action 80k / 1,Action 80k / 5,2000,1691,1643,214,166,2.4,-1.15,6.0
+familiar,Action 100k / 5,Action 80k / 5,2000,1785,1643,253,111,7.1,3.5,10.65
+familiar,Context 100k / 1,Context 100k / 5,2000,1824,1704,222,102,6.0,3.65,8.4
+familiar,Action 100k / 1,Context 100k / 1,2000,1805,1824,116,135,-0.95,-3.0,1.15
