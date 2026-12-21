@@ -1,0 +1,4 @@
+first,second,first_only,second_only,delta_pp,low_pp,high_pp
+rewrite1,original,8,12,-2.5,-10.0,3.125
+rewrite2,original,7,41,-21.25,-35.0,-9.375
+all_three,original,0,48,-30.0,-44.375,-17.5

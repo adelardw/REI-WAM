@@ -1,0 +1,5 @@
+condition,successes,starts,percent
+original,146,160,91.25
+rewrite1,142,160,88.75
+rewrite2,112,160,70.0
+all_three,98,160,61.25

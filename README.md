@@ -64,6 +64,37 @@ With five steps, Action 100k succeeded on 81 more starts than Context 100k. With
 
 Each pair matches the supplied start index, instruction, noise seed, initial camera and robot-state hash, and command limit (220/280/300/520). Intervals resample ten tasks per suite with replacement, keeping all 50 starts together (50,000 draws, NumPy seed 2027). They measure task uncertainty for one training run per recipe. Action used RTX 4090. Context used RTX 4090 for 22 five-step starts and RTX 5090 for the other 1,978 and all 2,000 one-step starts. Training batches (24 vs 48), schedules, regularization and predictor interfaces differ. This comparison cannot isolate the effect of conditioning on actions.
 
+### Spatial instruction rewrites
+
+Context 100k succeeded under all three wordings on 98 of 160 matched starts. Of 146 starts solved with the original wording, 48 failed with at least one rewrite. The outcome changed across wordings on 57 starts. Five failed under every wording.
+
+| Wording | Successes | SR | Gains vs original | Losses vs original | Paired change in pp (95% interval) |
+|---|---:|---:|---:|---:|---:|
+| Original | 146/160 | 91.25% | — | — | — |
+| Rewrite 1 | 142/160 | 88.75% | 8 | 12 | −2.500 [−10.000, +3.125] |
+| Rewrite 2 | 112/160 | 70.00% | 7 | 41 | −21.250 [−35.000, −9.375] |
+
+We ran 480 rollouts with 16 seeded resets for each of ten familiar Spatial tasks. These differ from the 500 supplied Spatial starts above. Each rollout used five Euler steps, up to five commands per replan and a 220-command limit. We verified the checkpoint, prompts, noise seeds and the hash of both initial camera frames and robot state. Intervals resample ten tasks with replacement and retain all matched starts (50,000 draws, seed 2027). This tests sensitivity to wording while the goal stays fixed.
+
+[Scores](results/language-100k/summary.csv) · [Paired changes](results/language-100k/effects.csv) · [Prompts by task](results/language-100k/tasks.csv) · [Start outcomes](results/language-100k/starts.csv) · [Protocol and hashes](results/language-100k/protocol.json)
+
+#### Matched wording comparison
+
+**Action solved all three wordings on 133/160 starts (83.125%) and Context on 98/160 (61.25%).** We require success on the same initial state for all three prompts. The original wording gave similar results. The larger differences emerged on the rewrites.
+
+| Condition | Action 100k | Context 100k | Action only | Context only | Action − Context in pp (95% interval) |
+|---|---:|---:|---:|---:|---:|
+| Original | 149/160 | 146/160 | 12 | 9 | +1.875 [−4.375, +6.875] |
+| Rewrite 1 | 152/160 | 142/160 | 15 | 5 | +6.250 [+1.875, +11.250] |
+| Rewrite 2 | 143/160 | 112/160 | 41 | 10 | +19.375 [+5.625, +35.000] |
+| All three | 133/160 | 98/160 | 48 | 13 | +21.875 [+8.750, +37.500] |
+
+On the task with the bowl next to the plate, Context dropped from 14/16 to 3/16 on rewrite 2. Action went from 14/16 to 15/16. Across tasks, the second rewrite widened the Action advantage by 17.5 points relative to the original (95% paired task interval +0.625 to +35.000).
+
+Both checkpoints used the same RTX 5090, instructions, start hashes, noise seeds and command limits. Intervals retain the complete three-prompt group across both policies when resampling tasks. Only ten tasks, two fixed rewrites per task and one training seed per recipe were tested. Other training differences prevent attributing the result to the predictor alone.
+
+[Model differences](results/language-100k/paired-models.csv) · [Change relative to original](results/language-100k/sensitivity.csv)
+
 ### Does the forecast distinguish opposite actions?
 
 We restored one supplied start per familiar task twice, commanded horizontal motion of −0.6 or +0.6 for eight steps with the gripper open, then held zero motion for 56 steps. The simulator used −1 for the open gripper. The predictor received the corresponding standardized export commands. We verified identical starting hashes, seeds, instructions, copy errors and outcome separations across both models on RTX 5090. Only the corrected open-gripper probe is included.
