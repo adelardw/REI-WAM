@@ -95,6 +95,41 @@ Every fourth update replaces two uniform samples with one such pair. The two exa
 
 [Context-Conditioned results and corrected losses](https://github.com/adelardw/REI-WAM/tree/experiment/context-conditioned) · [Action input control, deferred](https://github.com/adelardw/REI-WAM/tree/experiment/action-input-control)
 
+### Matched LIBERO results at 100k
+
+Each policy used five Euler steps and executed five commands before replanning. The four familiar suites each contain ten training tasks with 50 supplied initial states per task. All 2,000 starts matched across policies on instruction, task, start index, seed, command limit and a hash of both initial camera images and robot state.
+
+| Policy | Spatial | Object | Goal | Long | Overall |
+|---|---:|---:|---:|---:|---:|
+| [Action](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch) | 472/500 (94.4%) | 497/500 (99.4%) | 466/500 (93.2%) | 350/500 (70.0%) | **1,785/2,000 (89.25%)** |
+| [Context](https://github.com/adelardw/REI-WAM/tree/experiment/context-conditioned) | 452/500 (90.4%) | 492/500 (98.4%) | 433/500 (86.6%) | 327/500 (65.4%) | **1,704/2,000 (85.20%)** |
+| [Direct](https://github.com/adelardw/REI-WAM/tree/experiment/dual-visual-kv-100k) | 427/500 (85.4%) | 449/500 (89.8%) | 366/500 (73.2%) | 208/500 (41.6%) | **1,450/2,000 (72.50%)** |
+
+| First vs second | First only | Second only | Success difference in percentage points (95% interval) |
+|---|---:|---:|---:|
+| Action vs Context | 210 | 129 | +4.05 [+1.70, +6.60] |
+| Action vs Direct | 417 | 82 | +16.75 [+12.75, +20.90] |
+| Context vs Direct | 390 | 136 | +12.70 [+8.50, +17.20] |
+
+The largest Action–Direct gap was on Long (28.4 points). We resampled ten tasks with replacement within each suite, keeping all paired starts together (50,000 draws, NumPy seed 2027, percentile intervals). These intervals capture task sampling uncertainty for one training run per policy. They do not measure variation across training seeds.
+
+All three policies forecast future features. Direct uses future queries in V-JEPA. Context uses a separate Predictor with a fixed forecast per observation. Action updates its forecast as the action sample changes. Trainable parameter counts, input paths, batch sizes and learning-rate schedules differ across runs. These results compare complete recipes and cannot isolate the effect of conditioning on actions or adding a Predictor.
+
+[All paired starts](results/comparison-100k/paired.csv) · [Success counts by task](results/comparison-100k/tasks.csv) · [Paired differences](results/comparison-100k/effects.csv) · [Checkpoint hashes](results/comparison-100k/checkpoints.csv)
+
+### LIBERO-Plus progress, 22 December 2026
+
+Action 100k used one supplied start per task from [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus), the benchmark instruction, five Euler steps and five executed commands per replan. The seed is 7 plus the zero-based task index within each suite. Command limits are 220, 280, 300 and 520 respectively.
+
+| Suite | Completed | Successes | SR on completed trials | Status |
+|---|---:|---:|---:|---|
+| Spatial | 2,402/2,402 | 1,471 | 61.24% | Complete |
+| Object | 2,518/2,518 | 1,366 | 54.25% | Complete |
+| Goal | 1,682/2,591 | 466 | 27.71% | Partial |
+| Long | 0/2,519 | — | — | Pending |
+
+[All 6,602 completed episodes in this snapshot](results/plus-100k/snapshot.csv). Tasks run in suite order. The partial Goal sample can be biased by task ordering. We withhold the overall score until all 10,030 trials finish.
+
 ### Paired LIBERO-90 transfer
 
 **Action 100k led by 2.67 percentage points on the 87 tasks with unseen instruction strings.** It succeeded on 248 starts where Context failed and failed on 132 starts where Context succeeded. Both policies struggled to transfer. Action had no successes on 60 of 90 tasks and Context on 63.
