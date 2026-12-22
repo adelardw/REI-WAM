@@ -6,6 +6,8 @@ This experimental branch starts from the measured single-camera configuration at
 
 This branch adds a shared visual LayerNorm and learned key and value projections to the dual-camera baseline at `c62a69c`. The 1,181,184 additional parameters require training. All 12 V-JEPA blocks read InternVL keys and values. The Action Expert receives language through the visual representations only.
 
+[Full LIBERO results and validation metrics](#results)
+
 ## Architecture
 
 1. **Instruction.** Frozen [InternVL3-1B-hf](https://huggingface.co/OpenGVLab/InternVL3-1B-hf) supplies text keys and values from layers 2, 4, …, 24. Each video block reads its corresponding prefix. Text keys retain their original rotary positions.
@@ -100,8 +102,44 @@ This checks gradients, wrist sensitivity and sampling with one and five Euler st
 
 ## Results
 
-The first scheduled metrics are at 50k. The single-camera experiment used a different input and horizon layout.
+### Matched LIBERO results at 100k
 
-| Checkpoint | Spatial | Object | Goal | Long | LIBERO-90 | Rollout video |
-|---|---|---|---|---|---|---|
-| Pending | — | — | — | — | — | — |
+Each policy used five Euler steps and executed five commands before replanning. The four familiar suites each contain ten training tasks with 50 supplied initial states per task. All 2,000 starts matched across policies on instruction, task, start index, seed, command limit and a hash of both initial camera images and robot state.
+
+| Policy | Spatial | Object | Goal | Long | Overall |
+|---|---:|---:|---:|---:|---:|
+| [Action](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch) | 472/500 (94.4%) | 497/500 (99.4%) | 466/500 (93.2%) | 350/500 (70.0%) | **1,785/2,000 (89.25%)** |
+| [Context](https://github.com/adelardw/REI-WAM/tree/experiment/context-conditioned) | 452/500 (90.4%) | 492/500 (98.4%) | 433/500 (86.6%) | 327/500 (65.4%) | **1,704/2,000 (85.20%)** |
+| [Direct](https://github.com/adelardw/REI-WAM/tree/experiment/dual-visual-kv-100k) | 427/500 (85.4%) | 449/500 (89.8%) | 366/500 (73.2%) | 208/500 (41.6%) | **1,450/2,000 (72.50%)** |
+
+| First vs second | First only | Second only | Success difference in percentage points (95% interval) |
+|---|---:|---:|---:|
+| Action vs Context | 210 | 129 | +4.05 [+1.70, +6.60] |
+| Action vs Direct | 417 | 82 | +16.75 [+12.75, +20.90] |
+| Context vs Direct | 390 | 136 | +12.70 [+8.50, +17.20] |
+
+The largest Action–Direct gap was on Long (28.4 points). We resampled ten tasks with replacement within each suite, keeping all paired starts together (50,000 draws, NumPy seed 2027, percentile intervals). These intervals capture task sampling uncertainty for one training run per policy. They do not measure variation across training seeds.
+
+All three policies forecast future features. Direct uses future queries in V-JEPA. Context uses a separate Predictor with a fixed forecast per observation. Action updates its forecast as the action sample changes. Trainable parameter counts, input paths, batch sizes and learning-rate schedules differ across runs. These results compare complete recipes and cannot isolate the effect of conditioning on actions or adding a Predictor.
+
+[All paired starts](results/comparison-100k/paired.csv) · [Success counts by task](results/comparison-100k/tasks.csv) · [Paired differences](results/comparison-100k/effects.csv) · [Checkpoint hashes](results/comparison-100k/checkpoints.csv)
+
+### Direct training and validation
+
+The 100k checkpoint succeeded on 32/40 development resets (80%) and 1,450/2,000 supplied starts (72.5%). Development uses one seeded reset per task. The complete comparison above uses a separate cohort. All four suites were used for training.
+
+| Step | Train Flow MSE | Val Flow MSE | Val video MAE | Val loss | Spatial /10 | Object /10 | Goal /10 | Long /10 | Dev SR |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50k | 0.26703 | 0.51525 | 0.20322 | 0.71847 | 8 | 7 | 5 | 0 | 20/40 (50%) |
+| 60k | 0.24817 | 0.50088 | 0.20293 | 0.70380 | 7 | 10 | 7 | 1 | 25/40 (62.5%) |
+| 70k | 0.23690 | 0.49303 | 0.20238 | 0.69541 | 9 | 6 | 8 | 2 | 25/40 (62.5%) |
+| 80k | 0.23251 | 0.48294 | 0.20146 | 0.68440 | 7 | 9 | 7 | 4 | 27/40 (67.5%) |
+| 90k | 0.21382 | 0.49931 | 0.20133 | 0.70064 | 7 | 9 | 8 | 5 | 29/40 (72.5%) |
+| 100k | 0.22622 | 0.49468 | 0.20161 | 0.69630 | 9 | 10 | 7 | 6 | 32/40 (80%) |
+| 110k | 0.21192 | 0.50538 | 0.20141 | 0.70679 | 9 | 9 | 7 | 5 | 30/40 (75%) |
+
+Training Flow MSE averages 40 logged minibatches over the last 1,000 updates. Validation uses 128 fixed windows from distinct LIBERO-90 episodes across 60 tasks, with one fixed noise and time draw per window. No validation instruction string appeared in training. The lowest observed validation Flow MSE occurred at 80k. The 100k value was higher, with a decrease from 90k. The other recipes used different loss definitions and evaluation sampling.
+
+**110k** is a separate continuation from 100k with AdamW state retained and LR fixed at 6e-5. We stopped it after the 110k evaluation. A fresh 160k schedule with 32k warmup is in progress and has no validation results in this snapshot. No full 2,000-trial score is available for either extension.
+
+[Training trace](results/direct/training.csv) · [Validation metrics](results/direct/development.csv) · [All 280 development episodes](results/direct/dev-episodes.csv) · [Action diagnostics and LIBERO-Plus](https://github.com/adelardw/REI-WAM/tree/experiment/multiscale-scratch#evaluation) · [Context diagnostics](https://github.com/adelardw/REI-WAM/tree/experiment/context-conditioned#evaluation)
